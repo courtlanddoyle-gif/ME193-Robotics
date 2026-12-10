@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the camera sees color</title>
+<style>
+:root{--bg:#fff;--fg:#1d2330;--mut:#667;--line:#dde1e8;--head:#f2f4f8;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#161a22;--fg:#e6e9ef;--mut:#99a;--line:#2b3140;--head:#1f2430;--acc:#6ea0ff}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto}
+h1{margin:0 0 4px;font-size:1.4rem}
+h2{margin:28px 0 8px;font-size:1.15rem}
+p{margin:0 0 10px}.mut{color:var(--mut)}
+button,select{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--head);color:var(--fg);cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#view{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#000}
+#view canvas{display:block;width:100%;height:auto;cursor:crosshair}
+#msg{padding:30px 16px;color:#ccc;text-align:center;position:absolute;inset:0;display:none;align-items:center;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;background:var(--head)}
+.chip i,.sw{width:14px;height:14px;border-radius:50%;border:1px solid #8886;display:inline-block}
+.grid3{display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:start}
+@media(max-width:720px){.grid3{grid-template-columns:1fr 1fr}.grid3>.votes{grid-column:1/3}}
+.px canvas{width:170px;height:auto;display:block;image-rendering:pixelated;border:1px solid var(--line)}
+.cap{font-size:.85rem;color:var(--mut);margin-top:4px;max-width:170px}
+.row{display:grid;grid-template-columns:62px 1fr 92px;gap:8px;align-items:center;margin:3px 0;font-size:.92rem}
+.row .b{height:16px;border-radius:3px;border:1px solid #8884}
+.row.win{font-weight:700}
+.row.win .b{outline:2px solid var(--acc);outline-offset:1px}
+#hue{width:100%;max-width:560px;height:auto;display:block;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;max-width:640px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--head)}
+td input{width:62px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);font:inherit}
+ol li{margin:0 0 8px}
+code{background:var(--head);padding:1px 5px;border-radius:4px}
+.sel{background:var(--head);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px}
+</style></head><body><main>
+<h1>How the camera sees color</h1>
+<p class="mut">This is the "eyes" of tiny_VLM, running live in your browser. Nothing leaves your computer: the camera picture is only used on this page.</p>
+
+<div class="bar">
+  <button id="freeze">Freeze (space)</button>
+  <select id="cams" title="camera"></select>
+  <label class="mut">or <input type="file" id="file" accept="image/*"></label>
+</div>
+
+<div id="view"><canvas id="main" width="640" height="480"></canvas><div id="msg"></div></div>
+<div class="chips" id="stripes"></div>
+<p class="mut" style="margin-top:6px">Hold a flag so it fills the white box. The picture is chopped into 8&times;12 patches. The dot in each patch is the color word that patch votes for. The stripes are read from those words. <b>Click any patch</b> to see how its color was chosen below.</p>
+
+<h2>How one patch picks its color</h2>
+<div class="sel">
+  <div class="grid3">
+    <div class="px"><canvas id="raw"></canvas><div class="cap">The pixels the camera sees in this patch (only the middle half, so stripe edges are ignored).</div></div>
+    <div class="px"><canvas id="cls"></canvas><div class="cap">The same pixels, each one recolored with the word <i>it</i> votes for.</div></div>
+    <div class="votes"><div id="votes"></div><p id="verdict" style="margin-top:10px"></p></div>
+  </div>
+</div>
+
+<h2>The rules every pixel follows</h2>
+<p>Each pixel is converted from red/green/blue to <b>hue</b> (which color: a position on the color wheel), <b>saturation</b> (how colorful versus gray) and <b>value</b> (how bright). Then the first rule that fits wins:</p>
+<table>
+<tr><th>#</th><th>If the pixel is&hellip;</th><th>its word is</th></tr>
+<tr><td>1</td><td>value below <input type="number" data-t="vBlack" min="0" max="255"> (very dark)</td><td><span class="sw" style="background:#1e1e1e"></span> black</td></tr>
+<tr><td>2</td><td>saturation below <input type="number" data-t="sWhite" min="0" max="255"> (no color), and value above <input type="number" data-t="vWhite" min="0" max="255"></td><td><span class="sw" style="background:#fafafa"></span> white (otherwise black)</td></tr>
+<tr><td>3</td><td>hue below <input type="number" data-t="redLo" min="0" max="179"> or at least <input type="number" data-t="redHi" min="0" max="179"></td><td><span class="sw" style="background:#dc2828"></span> red</td></tr>
+<tr><td>4</td><td>hue below <input type="number" data-t="orange" min="0" max="179"></td><td><span class="sw" style="background:#ff8c00"></span> orange</td></tr>
+<tr><td>5</td><td>hue below <input type="number" data-t="yellow" min="0" max="179"></td><td><span class="sw" style="background:#ffdc00"></span> yellow</td></tr>
+<tr><td>6</td><td>hue below <input type="number" data-t="green" min="0" max="179"></td><td><span class="sw" style="background:#28aa3c"></span> green</td></tr>
+<tr><td>7</td><td>anything else</td><td><span class="sw" style="background:#1464dc"></span> blue (light blue too)</td></tr>
+</table>
+<p class="mut" style="margin-top:8px">Hue runs 0&ndash;179 (OpenCV's scale: half of the usual 0&ndash;360 degrees). Change a number and watch the dots above change. Where the selected patch's typical hue falls on the wheel:</p>
+<canvas id="hue" width="720" height="70"></canvas>
+
+<h2>Why a vote, and not an average?</h2>
+<ol>
+<li><b>Chop.</b> The white box is split into 8&times;12 patches. Only the middle half of each patch is used, so pixels near the edge of a stripe are left out.</li>
+<li><b>Each pixel chooses.</b> Every pixel in that middle half is run through the rules above and gets one of the 7 words. Glare, shadow and noise only change a few pixels.</li>
+<li><b>Count the votes.</b> The word with the most pixels wins the patch. That winner is the circle you see on the picture.</li>
+<li><b>Why not just average the colors first?</b> Averaging mixes colors. A patch half red and half yellow would average to orange, a color that is not in it at all. A vote can only return a color that really appeared, and a few bad pixels cannot outvote the rest.</li>
+<li><b>From patches to stripes.</b> A column of patches takes its most common word (for vertical stripes), and so does a row (for horizontal stripes). Whichever direction is more uniform is the way the stripes run. Then equal neighbors merge, and anything narrower than 2 patches is thrown away as noise. What is left, in reading order, is the list of stripes the language model is given.</li>
+</ol>
+<p class="mut">A real vision-language model learns this step instead of using hand-written rules, but the job is the same: turn pixels into words the language model can read.</p>
+</main>
+<script>
+const ROWS=8, COLS=12, BOX=0.8, MIN_RUN=2, W=640;
+const NAMES=["black","white","red","orange","yellow","green","blue"];
+const DISP=["#1e1e1e","#fafafa","#dc2828","#ff8c00","#ffdc00","#28aa3c","#1464dc"];
+const T={vBlack:60,sWhite:60,vWhite:110,redLo:8,redHi:165,orange:16,yellow:35,green:85};
+const $=id=>document.getElementById(id);
+const main=$("main"), ctx=main.getContext("2d",{willReadFrequently:true});
+const work=document.createElement("canvas"), wctx=work.getContext("2d",{willReadFrequently:true});
+const video=document.createElement("video"); video.playsInline=true; video.muted=true;
+let frame=null, frozen=false, still=false, sel={r:ROWS>>1,c:COLS>>1}, stream=null;
+
+// ---- the same rules as patch_word() in tiny_VLM.py (OpenCV HSV: hue 0-179, sat/val 0-255)
+function hsv(r,g,b){
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0;
+  if(d){ h = mx===r ? 60*(((g-b)/d)%6) : mx===g ? 60*((b-r)/d+2) : 60*((r-g)/d+4); if(h<0)h+=360; }
+  return [Math.round(h/2)%180, mx? Math.round(255*d/mx):0, mx];
+}
+function word(h,s,v){
+  if(v<T.vBlack) return 0;
+  if(s<T.sWhite) return v>T.vWhite?1:0;
+  if(h<T.redLo||h>=T.redHi) return 2;
+  if(h<T.orange) return 3; if(h<T.yellow) return 4; if(h<T.green) return 5; return 6;
+}
+function geom(){ const H=frame.height, x0=Math.floor(W*(1-BOX)/2), y0=Math.floor(H*(1-BOX)/2); return {x0,y0,x1:W-x0,y1:H-y0}; }
+function patchRect(g,r,c){
+  const xa=g.x0+Math.floor((g.x1-g.x0)*c/COLS), xb=g.x0+Math.floor((g.x1-g.x0)*(c+1)/COLS);
+  const ya=g.y0+Math.floor((g.y1-g.y0)*r/ROWS), yb=g.y0+Math.floor((g.y1-g.y0)*(r+1)/ROWS);
+  return {xa,xb,ya,yb, ca:xa+((xb-xa)>>2), cb:xb-((xb-xa)>>2), cya:ya+((yb-ya)>>2), cyb:yb-((yb-ya)>>2)};
+}
+function votePatch(g,r,c){            // every pixel of the middle half votes
+  const p=patchRect(g,r,c), d=frame.data, counts=new Array(7).fill(0);
+  for(let y=p.cya;y<p.cyb;y++) for(let x=p.ca;x<p.cb;x++){
+    const i=(y*W+x)*4, [h,s,v]=hsv(d[i],d[i+1],d[i+2]); counts[word(h,s,v)]++;
+  }
+  let best=0; for(let k=1;k<7;k++) if(counts[k]>counts[best]) best=k;
+  return {w:best,counts,p};
+}
+// ---- from patches to stripes (same as runs() / read_stripes())
+function runs(ws){ const out=[]; let i=0;
+  while(i<ws.length){ let j=i; while(j<ws.length&&ws[j]===ws[i]) j++;
+    if(j-i>=MIN_RUN && (!out.length||out[out.length-1]!==ws[i])) out.push(ws[i]); i=j; }
+  return out; }
+function mode(a){ const c={}; a.forEach(x=>c[x]=(c[x]||0)+1); return +Object.keys(c).sort((p,q)=>c[q]-c[p]||p-q)[0]; }
+function readStripes(grid){
+  const cols=[...Array(COLS)].map((_,c)=>grid.map(row=>row[c])), rows=grid;
+  const pur=ls=>ls.reduce((t,l)=>t+l.filter(x=>x===mode(l)).length,0);
+  return pur(cols)>=pur(rows) ? runs(cols.map(mode)) : runs(rows.map(mode));
+}
+
+function render(){
+  if(!frame) return;
+  ctx.putImageData(frame,0,0);
+  const g=geom(), grid=[]; let S=null;
+  for(let r=0;r<ROWS;r++){ grid.push([]);
+    for(let c=0;c<COLS;c++){
+      const v=votePatch(g,r,c); grid[r].push(v.w);
+      const {xa,xb,ya,yb}=v.p, cx=(xa+xb)/2, cy=(ya+yb)/2, rad=Math.max(3,(xb-xa)/6);
+      ctx.strokeStyle="#fff"; ctx.lineWidth=1; ctx.strokeRect(xa+.5,ya+.5,xb-xa,yb-ya);
+      ctx.beginPath(); ctx.arc(cx,cy,rad,0,7); ctx.fillStyle=DISP[v.w]; ctx.fill(); ctx.strokeStyle="#000"; ctx.stroke();
+      if(r===sel.r&&c===sel.c) S=v;
+    }}
+  ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.strokeRect(g.x0,g.y0,g.x1-g.x0,g.y1-g.y0);
+  if(S){ const {xa,xb,ya,yb,ca,cb,cya,cyb}=S.p;
+    ctx.strokeStyle="#2563eb"; ctx.lineWidth=3; ctx.strokeRect(xa+1.5,ya+1.5,xb-xa-2,yb-ya-2);
+    ctx.setLineDash([4,3]); ctx.strokeStyle="#fff"; ctx.lineWidth=1; ctx.strokeRect(ca,cya,cb-ca,cyb-cya); ctx.setLineDash([]); }
+  const st=readStripes(grid);
+  $("stripes").innerHTML = "<span>I see:</span>" + (st.length? st.map(k=>`<span class="chip"><i style="background:${DISP[k]}"></i>${NAMES[k]}</span>`).join("") : "<span class='mut'>(no stripes yet)</span>");
+  inspect(S);
+}
+
+function inspect(S){
+  if(!S) return;
+  const {ca,cb,cya,cyb}=S.p, w=cb-ca, h=cyb-cya, d=frame.data;
+  const raw=$("raw"), cls=$("cls"); raw.width=cls.width=w; raw.height=cls.height=h;
+  const ri=raw.getContext("2d").createImageData(w,h), ci=cls.getContext("2d").createImageData(w,h);
+  const hs=[], ss=[], vs=[];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=((cya+y)*W+ca+x)*4, o=(y*w+x)*4, [H,Sa,V]=hsv(d[i],d[i+1],d[i+2]), k=word(H,Sa,V);
+    ri.data.set([d[i],d[i+1],d[i+2],255],o);
+    const col=parseInt(DISP[k].slice(1),16); ci.data.set([col>>16,(col>>8)&255,col&255,255],o);
+    hs.push(H); ss.push(Sa); vs.push(V);
+  }
+  raw.getContext("2d").putImageData(ri,0,0); cls.getContext("2d").putImageData(ci,0,0);
+  const n=w*h, order=[...Array(7).keys()].sort((a,b)=>S.counts[b]-S.counts[a]);
+  $("votes").innerHTML = `<div class="mut" style="margin-bottom:4px">Votes from ${n} pixels (row ${sel.r+1}, column ${sel.c+1}):</div>` +
+    order.map(k=>`<div class="row ${k===S.w?"win":""}"><span>${NAMES[k]}</span><span class="b" style="width:${Math.max(S.counts[k]?2:0,100*S.counts[k]/n)}%;background:${DISP[k]}"></span><span>${S.counts[k]} (${Math.round(100*S.counts[k]/n)}%)</span></div>`).join("");
+  const med=a=>[...a].sort((p,q)=>p-q)[a.length>>1], mh=med(hs), ms=med(ss), mv=med(vs);
+  const second=order[1], tail=S.counts[second]? ` The runner-up, ${NAMES[second]}, got ${S.counts[second]}.` : "";
+  const avg=(()=>{let r=0,g=0,b=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((cya+y)*W+ca+x)*4;r+=d[i];g+=d[i+1];b+=d[i+2];}
+    const [H,Sa,V]=hsv(r/n,g/n,b/n); return word(H,Sa,V);})();
+  $("verdict").innerHTML = `<b>Winner: <span class="chip"><i style="background:${DISP[S.w]}"></i>${NAMES[S.w]}</span></b> with ${Math.round(100*S.counts[S.w]/n)}% of the votes.${tail}` +
+    (avg!==S.w? `<br><span class="mut">Averaging all the pixels first would have said <b>${NAMES[avg]}</b> here, so the vote made a difference.</span>` : `<br><span class="mut">Averaging the pixels first would have given the same answer here.</span>`);
+  drawHue(mh,ms,mv,S.w);
+}
+function drawHue(mh,ms,mv,w){
+  const cv=$("hue"), x=cv.getContext("2d"), sc=cv.width/180;
+  x.clearRect(0,0,cv.width,cv.height);
+  for(let h=0;h<180;h++){ x.fillStyle=`hsl(${h*2},100%,50%)`; x.fillRect(h*sc,0,sc+1,26); }
+  const cuts=[[0,T.redLo,2],[T.redLo,T.orange,3],[T.orange,T.yellow,4],[T.yellow,T.green,5],[T.green,T.redHi,6],[T.redHi,180,2]];
+  x.font="12px system-ui"; x.textBaseline="middle";
+  for(const [a,b,k] of cuts){ x.fillStyle=DISP[k]; x.fillRect(a*sc,30,(b-a)*sc,16); x.strokeStyle="#8886"; x.strokeRect(a*sc,30,(b-a)*sc,16);
+    if((b-a)*sc>34){ x.fillStyle=(k===4||k===1)?"#000":"#fff"; x.fillText(NAMES[k],a*sc+4,38); } }
+  x.fillStyle=getComputedStyle(document.body).color; x.fillText("0",1,60); x.fillText("179",cv.width-24,60);
+  if(ms>=T.sWhite&&mv>=T.vBlack){ const px=mh*sc+sc/2;
+    x.fillStyle="#000"; x.strokeStyle="#fff"; x.lineWidth=2; x.beginPath(); x.moveTo(px,28); x.lineTo(px-7,2); x.lineTo(px+7,2); x.closePath(); x.stroke(); x.fill();
+    x.fillStyle=getComputedStyle(document.body).color; x.fillText("typical hue of this patch: "+mh, Math.min(px+10,cv.width-190), 60);
+  } else { x.fillStyle=getComputedStyle(document.body).color; x.fillText("this patch is dark or colorless, so hue does not matter (rules 1 and 2 decided)", 40, 60); }
+}
+
+// ---- getting pictures
+function grab(){
+  const vw=video.videoWidth, vh=video.videoHeight; if(!vw) return;
+  work.width=W; work.height=Math.round(W*vh/vw); main.width=W; main.height=work.height;
+  wctx.drawImage(video,0,0,W,work.height); frame=wctx.getImageData(0,0,W,work.height);
+}
+function tick(){ if(!frozen&&!still&&stream) { grab(); render(); } setTimeout(tick,100); }
+async function start(deviceId){
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video: deviceId?{deviceId:{exact:deviceId}}:true, audio:false});
+    video.srcObject=stream; await video.play(); still=false; $("msg").style.display="none";
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"), cur=stream.getVideoTracks()[0].getSettings().deviceId;
+    $("cams").innerHTML=devs.map((d,i)=>`<option value="${d.deviceId}" ${d.deviceId===cur?"selected":""}>${d.label||"camera "+(i+1)}</option>`).join("");
+  }catch(e){
+    const m=$("msg"); m.style.display="flex";
+    m.textContent="No camera available ("+(e.name||"error")+"). Allow camera access in the browser, or load a picture with the file button above.";
+  }
+}
+function setFrozen(f){ frozen=f; $("freeze").classList.toggle("on",f); $("freeze").textContent=f?"Frozen: press to go live (space)":"Freeze (space)"; }
+$("freeze").onclick=()=>setFrozen(!frozen);
+document.addEventListener("keydown",e=>{ if(e.code==="Space"&&!/INPUT|SELECT/.test(e.target.tagName)){ e.preventDefault(); setFrozen(!frozen); } });
+$("cams").onchange=e=>start(e.target.value);
+$("file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image();
+  img.onload=()=>{ still=true; work.width=W; work.height=Math.round(W*img.height/img.width); main.width=W; main.height=work.height;
+    wctx.drawImage(img,0,0,W,work.height); frame=wctx.getImageData(0,0,W,work.height); $("msg").style.display="none"; setFrozen(true); render(); };
+  img.src=URL.createObjectURL(f); };
+main.addEventListener("click",e=>{
+  if(!frame) return; const b=main.getBoundingClientRect(), x=(e.clientX-b.left)*main.width/b.width, y=(e.clientY-b.top)*main.height/b.height, g=geom();
+  if(x<g.x0||x>=g.x1||y<g.y0||y>=g.y1) return;
+  sel={r:Math.floor((y-g.y0)/(g.y1-g.y0)*ROWS), c:Math.floor((x-g.x0)/(g.x1-g.x0)*COLS)}; render(); });
+document.querySelectorAll("input[data-t]").forEach(i=>{ i.value=T[i.dataset.t];
+  i.oninput=()=>{ if(i.value!=="") T[i.dataset.t]=+i.value; render(); }; });
+start(); tick();
+</script></body></html>

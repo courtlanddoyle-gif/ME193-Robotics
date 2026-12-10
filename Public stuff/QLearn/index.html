@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pascal's Q-Learning</title>
+<style>
+  /* same colors and type as the web app (app.html) */
+  :root {
+    --bg-color: #f8fafc;
+    --card-bg: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --border: #e2e8f0;
+    --code-bg: #f1f5f9;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 32px 16px 48px;
+    line-height: 1.5;
+  }
+  main { max-width: 1040px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 32px; }
+  .header h1 { margin: 0; font-size: 2.5rem; color: var(--accent); }
+  .header p { margin: 10px auto 0; color: var(--text-secondary); max-width: 640px; }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .choice {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .tag {
+    align-self: flex-start;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent-hover);
+    background: #eff6ff;
+    border-radius: 999px;
+    padding: 3px 10px;
+    margin-bottom: 12px;
+  }
+  .choice h2 { margin: 0 0 8px; font-size: 1.3rem; }
+  .choice p { margin: 0 0 12px; color: var(--text-secondary); }
+  .choice ul { margin: 0 0 20px; padding-left: 20px; color: var(--text-primary); }
+  .choice li { margin-bottom: 4px; }
+  .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+  }
+  .btn:hover, .btn:focus-visible { background: var(--accent-hover); }
+  .link { color: var(--accent-hover); font-weight: 500; }
+
+  .howto {
+    margin-top: 32px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .howto h2 { margin: 0 0 12px; font-size: 1.3rem; }
+  .howto ol { margin: 0; padding-left: 22px; }
+  .howto li { margin-bottom: 12px; }
+  .howto p { margin: 16px 0 0; color: var(--text-secondary); }
+  code, pre {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    border-radius: 6px;
+  }
+  code { padding: 1px 5px; font-size: 0.92em; }
+  pre { padding: 10px 12px; margin: 6px 0 0; overflow-x: auto; font-size: 0.9rem; }
+  kbd {
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="header">
+    <h1>Pascal's Q-Learning</h1>
+    <p>Teach a LEGO Education robot to walk straight by trial and error.
+       Pick how you want to run it.</p>
+  </div>
+
+  <div class="choices">
+    <section class="choice">
+      <span class="tag">In the browser</span>
+      <h2>Q-Learning Visualizer</h2>
+      <p>The full web app, with nothing to install. Use Chrome or Edge, which can
+         connect to the robot over Bluetooth.</p>
+      <ul>
+        <li>Three tasks: Silly Walk, Line Follower and Maze Solver</li>
+        <li>Sliders for the settings and the rewards</li>
+        <li>Live Q-table and Bellman-update readout</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="app.html">Open the web app</a>
+      </div>
+    </section>
+
+    <section class="choice">
+      <span class="tag">Python on your computer</span>
+      <h2>Q-table dashboard</h2>
+      <p>The Silly Walk Q-table as a desktop program, with the same states,
+         actions, rewards and settings as the web app.</p>
+      <ul>
+        <li>The 3 × 2 Q-table, colored as it fills in</li>
+        <li>Every update written out with its actual numbers</li>
+        <li>Pause and Stop buttons, for when it walks into a door</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="PascalQTable.py" download>Download PascalQTable.py</a>
+        <a class="link" href="PascalQTable.py">View the code</a>
+      </div>
+    </section>
+
+    <section class="choice">
+      <span class="tag">Python on your computer</span>
+      <h2>Neural-network dashboard</h2>
+      <p>The same task with a small neural network (a DQN) in place of the table.
+         It's written in plain numpy, so you can read every line.</p>
+      <ul>
+        <li>Takes the yaw itself as input, not three states</li>
+        <li>Plots what the network has learned at every yaw</li>
+        <li>Replay buffer, target network and loss chart</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="PascalNN.py" download>Download PascalNN.py</a>
+        <a class="link" href="PascalNN.py">View the code</a>
+      </div>
+    </section>
+  </div>
+
+  <section class="howto">
+    <h2>Running the Python versions</h2>
+    <ol>
+      <li>Install Python 3 from <a class="link" href="https://www.python.org/downloads/">python.org</a>.
+          It includes tkinter, which the dashboards use for their window.</li>
+      <li>Install the two packages they need:
+        <pre>python3 -m pip install "legoeducation>=1.2.0" numpy</pre>
+        On Windows, type <code>py</code> in place of <code>python3</code>.</li>
+      <li>Turn on the Double Motor. Its firmware must be up to date: update it at
+          <a class="link" href="https://code.legoeducation.com/">code.legoeducation.com</a>.
+          Then run the file you downloaded:
+        <pre>python3 PascalQTable.py</pre></li>
+      <li>When the buttons light up, aim the robot and click <b>Train</b>, <b>Run</b>
+          or <b>Clear &amp; train</b>. <kbd>Space</kbd> pauses and <kbd>Esc</kbd> stops.
+          What it learns is saved in a file next to the program, so the next Train
+          carries on from there.</li>
+    </ol>
+    <p>One difference from the web app: the Python versions give the reward for the
+       state the robot <em>ends up in</em> after each step, which is standard
+       Q-learning. The web app gives it for the state the robot started in. To match
+       the web app, set <code>REWARD_NEXT_STATE = False</code> near the top of the
+       file.</p>
+  </section>
+</main>
+</body>
+</html>

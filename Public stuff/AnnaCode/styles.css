@@ -1,0 +1,1281 @@
+/* ── Reset ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --page-bg:      #e8e9ed;
+    --card-bg:      #ffffff;
+    --card-shadow:  0 4px 24px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.06);
+    --card-radius:  20px;
+
+    --border:       #e2e4ea;
+    --border-mid:   #c8cbd6;
+
+    --text-primary:   #1a1d2e;
+    --text-secondary: #5a5f7a;
+    --text-muted:     #9ca3b8;
+
+    --blue:         #1e40af;
+    --blue-bright:  #3b6ff5;
+    --blue-light:   #eef2fe;
+    --blue-mid:     #b8cafc;
+
+    --teal:         #0891b2;
+    --teal-light:   #e0f6fb;
+
+    --amber:        #d97706;
+    --amber-light:  #fef3c7;
+    --amber-mid:    #fde68a;
+
+    --green:        #059669;
+    --green-light:  #d1fae5;
+
+    --purple:       #7c3aed;
+    --purple-light: #ede9fe;
+    --purple-mid:   #c4b5fd;
+
+    --red:          #dc2626;
+    --red-light:    #fee2e2;
+
+    --in-bg:        #f0f9ff;
+    --in-border:    #bae6fd;
+    --out-bg:       #f0fdf4;
+    --out-border:   #bbf7d0;
+    --eq-bg:        #fffbeb;
+    --eq-border:    #fde68a;
+
+    --font-ui:   'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* Network zoom level, overridden inline on #network-wrap by main.py.
+       --zoom scales spacing/box sizes across the whole range.
+       --text-zoom stays 1 until zoom drops below 50%, then also shrinks. */
+    --zoom: 1;
+    --text-zoom: 1;
+}
+
+html, body {
+    min-height: 100%;
+    background: var(--page-bg);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    padding: 20px;
+}
+
+/* ── Loading splash ────────────────────────────────────────────── */
+.loading-splash {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px;
+    background: var(--page-bg); z-index: 999;
+}
+.loading-orb {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--blue-bright);
+    animation: orb-pulse 1.3s ease-in-out infinite;
+}
+@keyframes orb-pulse {
+    0%, 100% { transform: scale(0.75); opacity: 0.5; }
+    50%       { transform: scale(1);   opacity: 1; }
+}
+.loading-label { font-size: 13px; color: var(--text-muted); }
+
+/* ── Page layout ───────────────────────────────────────────────── */
+.page-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ── Shared card shell ─────────────────────────────────────────── */
+.card {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+}
+
+/* ── Connection card ───────────────────────────────────────────── */
+.connect-card { padding: 22px 28px; }
+
+.connect-header { margin-bottom: 16px; }
+.connect-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.device-list { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.btn-add-device {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    border-radius: 99px;
+    background: var(--blue-bright);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    align-self: flex-start;
+}
+.btn-add-device:hover  { opacity: 0.88; }
+.btn-add-device:active { transform: scale(0.97); }
+
+.device-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    background: #f8f9fc;
+    border: 1.5px solid var(--blue-bright);
+    border-radius: 99px;
+    animation: row-in 0.18s ease;
+    width: fit-content;
+    max-width: 240px;
+}
+.device-indicator {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    animation: dot-breathe 2.2s ease-in-out infinite;
+}
+@keyframes dot-breathe {
+    0%, 100% { opacity: 0.55; }
+    50%       { opacity: 1; }
+}
+.device-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+.device-battery {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-secondary, #666);
+}
+.battery-body {
+    position: relative;
+    width: 18px; height: 9px;
+    border: 1.5px solid #888;
+    border-radius: 2px;
+    padding: 1px;
+    box-sizing: content-box;
+}
+.battery-body::after {
+    content: "";
+    position: absolute;
+    right: -4px; top: 2px;
+    width: 2px; height: 5px;
+    background: #888;
+    border-radius: 0 1px 1px 0;
+}
+.battery-fill { display: block; height: 100%; border-radius: 1px; }
+.btn-disconnect {
+    display: flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 99px;
+    background: var(--red);
+    border: 2px solid #9c1c1c;
+    color: #fff;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.1s;
+}
+.btn-disconnect:hover  { background: #991b1b; transform: scale(1.08); }
+.btn-disconnect:active { transform: scale(0.95); }
+
+/* ── Network card ──────────────────────────────────────────────── */
+.network-card { padding: 32px 28px 28px; overflow-x: auto; }
+
+/* Zoom controls, centered above the network diagram */
+.zoom-bar {
+    display: flex;
+    justify-content: center;
+    padding-bottom: 18px;
+}
+
+/* ── Network layout: four columns ─────────────────────────────── */
+.network-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    width: fit-content;
+    min-width: 100%;
+}
+
+#arrow-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 1;
+}
+
+.col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.col-items {
+    display: flex;
+    flex-direction: column;
+    gap: calc(28px * var(--zoom));
+}
+
+.col-inputs  { margin-right: calc(80px * var(--zoom)); }
+.col-neurons { margin-right: calc(56px * var(--zoom)); }
+.col-activation { margin-right: calc(56px * var(--zoom)); }
+.col-outputs { }
+
+/* The dynamic row of layer column-pairs (neuron col + activation col, repeated) */
+.layers-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+/* "Add layer" sits in its own column between the last activation block
+   and the outputs, vertically centered */
+.col-add-layer {
+    align-self: center;
+    margin-right: calc(56px * var(--zoom));
+}
+.btn-add-layer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 14px;
+    border-radius: 14px;
+    background: var(--purple-light);
+    border: 2px dashed var(--purple-mid);
+    color: var(--purple);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn-add-layer:hover  { background: #ddd6fe; border-color: var(--purple); }
+.btn-add-layer:active { transform: scale(0.96); }
+
+/* Activation column stretches to match the height of the tallest column */
+.col-activation {
+    align-self: stretch;
+    width: max(90px, calc(120px * var(--zoom)));
+    flex-shrink: 0;
+    padding: calc(10px * var(--zoom)) 0;
+}
+
+.act-box {
+    background: var(--purple-light);
+    border: 2px solid var(--purple-mid);
+    border-radius: calc(16px * var(--zoom));
+    padding: calc(14px * var(--zoom)) calc(10px * var(--zoom)) calc(12px * var(--zoom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(10px * var(--zoom));
+    width: 100%;
+    height: 100%;
+}
+
+.act-box-label {
+    font-size: calc(10px * var(--text-zoom));
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--purple);
+}
+
+.act-select {
+    width: 100%;
+    background: #fff;
+    border: 1.5px solid var(--purple-mid);
+    border-radius: 8px;
+    color: var(--purple);
+    font-family: var(--font-ui);
+    font-size: calc(12px * var(--text-zoom));
+    font-weight: 700;
+    padding: calc(5px * var(--zoom)) calc(8px * var(--zoom));
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s;
+}
+.act-select:focus { outline: none; border-color: var(--purple); }
+
+.act-help-btn {
+    width: max(16px, calc(24px * var(--zoom)));
+    height: max(16px, calc(24px * var(--zoom)));
+    border-radius: 50%;
+    background: var(--purple);
+    border: none;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--text-zoom));
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.15s, transform 0.1s;
+    flex-shrink: 0;
+}
+.act-help-btn:hover  { opacity: 0.82; transform: scale(1.1); }
+.act-help-btn:active { transform: scale(0.95); }
+
+/* ── Column "add" buttons ──────────────────────────────────────── */
+.btn-add-col {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 20px;
+    padding: 8px 18px; border-radius: 99px;
+    background: var(--blue-light);
+    border: 2px solid var(--blue-mid);
+    color: var(--blue-bright);
+    font-family: var(--font-ui); font-size: 12px; font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn-add-col:hover  { background: #dbeafe; border-color: var(--blue-bright); }
+.btn-add-col:active { transform: scale(0.96); }
+
+/* ── One network item (input / neuron / output) ───────────────── */
+.network-item {
+    position: relative;
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    animation: row-in 0.22s cubic-bezier(0.34,1.4,0.64,1);
+}
+
+@keyframes row-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Any card that can host a hover-revealed delete button */
+.hover-target {
+    position: relative;
+}
+
+/* Invisible buffer extending past the card's edges. Since it's painted
+   before the card's real content, it never blocks clicks on the card
+   itself -- but it keeps :hover active while the mouse crosses the gap
+   between the card edge and the delete button that sits just outside it. */
+.hover-target::before {
+    content: "";
+    position: absolute;
+    top: -14px; right: -14px; bottom: -14px; left: -14px;
+    z-index: -1;
+}
+
+/* Hover-reveal delete button, sits right on the edge of its own card
+   (attached as a child of the card/eq-node itself, not the outer row,
+   so its position never depends on label width or row height) */
+.item-delete-btn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 25px; height: 25px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 2px solid #fff;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.85);
+    pointer-events: none;
+    transition: opacity 0.12s, transform 0.12s;
+    z-index: 5;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.hover-target:hover .item-delete-btn {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+.item-delete-btn:hover  { background: #991b1b; transform: scale(1.1); }
+.item-delete-btn:active { transform: scale(0.95); }
+
+/* Hidden entirely when it's the last item in its column, so a column
+   can never be emptied */
+.item-delete-btn.item-delete-hidden {
+    display: none !important;
+}
+
+/* Neurons with no matching output yet are visually de-emphasized */
+.eq-node.neuron-unused {
+    opacity: 0.42;
+    filter: grayscale(0.5);
+}
+
+.cell-node { display: flex; align-items: center; }
+
+/* ── Label (input/neuron name) ────────────────────────────────── */
+.cell-label { width: 44px; flex-shrink: 0; padding-right: 6px; }
+
+.name-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--blue-mid);
+    color: #000;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 3px 2px;
+    text-align: center;
+    transition: border-color 0.15s;
+}
+.name-input:focus { outline: none; border-bottom-color: var(--blue-bright); }
+
+/* ── Node cards (fixed size at every zoom level, so the embedded plots
+   never get resized/redrawn) ─────────────────────────────────────── */
+.node-card {
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--card-bg);
+    transition: border-color 0.15s;
+}
+.input-node  { width: 180px; background: var(--in-bg);  border-color: var(--in-border); }
+.output-node { width: 180px; background: var(--out-bg); border-color: var(--out-border); }
+
+.node-header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 10px 5px;
+    border-bottom: 1.5px solid rgba(0,0,0,0.06);
+}
+.node-device-select {
+    flex: 1; min-width: 0; width: 100%;
+    background-color: rgba(0,0,0,0.04);
+    border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 3px 18px 3px 6px; cursor: pointer;
+    appearance: none; -webkit-appearance: none;
+    color: var(--teal);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 10px;
+}
+.output-node .node-device-select { color: var(--green); }
+.node-device-select:hover { border-color: rgba(0,0,0,0.22); }
+.node-device-select:focus { outline: none; border-color: var(--blue-bright); }
+
+.node-reading {
+    font-family: var(--font-ui);
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    min-width: 40px; text-align: right; flex-shrink: 0;
+}
+.node-plot { padding: 5px 7px 3px; }
+.plot-canvas { display: block; width: 100%; height: 70px; border-radius: 6px; }
+.plot-footer { padding: 4px 7px 7px; display: flex; flex-direction: column; gap: 4px; }
+.channel-select {
+    width: 100%;
+    background: rgba(0,0,0,0.04);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    padding: 3px 6px; cursor: pointer;
+}
+.channel-select:focus { outline: none; border-color: var(--blue-bright); }
+
+/* ── Equation oval node ────────────────────────────────────────── */
+.eq-node {
+    width: max(160px, calc(235px * var(--zoom)));
+    background: var(--eq-bg);
+    border: 2.5px solid var(--eq-border);
+    border-radius: calc(60px * var(--zoom));
+    padding: calc(14px * var(--zoom)) calc(16px * var(--zoom));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.eq-inline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: calc(4px * var(--zoom));
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: calc(15px * var(--text-zoom));
+}
+
+.eq-op {
+    color: var(--amber);
+    font-weight: 700;
+    font-size: calc(19px * var(--text-zoom));
+    margin: 0 1px;
+}
+.eq-var {
+    color: #000;
+    font-size: calc(17px * var(--text-zoom));
+    font-weight: 700;
+    margin-right: 2px;
+}
+
+.eq-num-input {
+    width: max(50px, calc(68px * var(--zoom)));
+    background: #fff;
+    border: 1.5px solid var(--amber-mid);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: calc(14px * var(--text-zoom)); font-weight: 700;
+    padding: calc(4px * var(--zoom)) calc(5px * var(--zoom)); text-align: center;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.eq-num-input::-webkit-inner-spin-button,
+.eq-num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.eq-num-input:focus { outline: none; border-color: var(--amber); background: var(--amber-light); }
+
+.eq-bias-input {
+    width: max(50px, calc(68px * var(--zoom)));
+    background: #fff;
+    border: 1.5px solid var(--blue-mid);
+    border-radius: 6px;
+    color: var(--blue-bright);
+    font-family: var(--font-mono);
+    font-size: calc(14px * var(--text-zoom)); font-weight: 700;
+    padding: calc(4px * var(--zoom)) calc(5px * var(--zoom)); text-align: center;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.eq-bias-input::-webkit-inner-spin-button,
+.eq-bias-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.eq-bias-input:focus { outline: none; border-color: var(--blue-bright); background: var(--blue-light); }
+
+/* ── Run bar ───────────────────────────────────────────────────── */
+.run-bar {
+    display: flex; align-items: center; justify-content: center;
+    gap: 20px; padding: 24px 0 4px;
+}
+
+/* ── Zoom controls (scales the network diagram's spacing/box sizes only) ── */
+.zoom-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px;
+    border-radius: 99px;
+    background: #f1f2f7;
+    border: 1.5px solid var(--border-mid);
+}
+.btn-zoom {
+    display: flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid var(--border-mid);
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
+}
+.btn-zoom:hover:not(:disabled)  { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue-bright); }
+.btn-zoom:active:not(:disabled) { transform: scale(0.92); }
+.btn-zoom:disabled { opacity: 0.35; cursor: not-allowed; }
+.zoom-level {
+    min-width: 38px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    user-select: none;
+}
+.btn-run-circle {
+    width: 60px; height: 60px; border-radius: 50%; border: none;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.12s, opacity 0.15s; flex-shrink: 0;
+}
+.btn-run-circle:active { transform: scale(0.94); }
+.btn-run-circle:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.btn-run-play {
+    background: var(--green);
+    box-shadow: 0 4px 16px rgba(5,150,105,0.35);
+    color: #fff;
+}
+.btn-run-play:hover:not(:disabled) { opacity: 0.88; }
+.btn-run-stop {
+    background: var(--red);
+    box-shadow: 0 4px 16px rgba(220,38,38,0.30);
+    color: #fff;
+}
+.btn-run-stop:hover:not(:disabled) { opacity: 0.88; }
+
+/* ── Activation help popover ───────────────────────────────────── */
+.act-help-popover {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 600;
+    width: 380px; max-width: 92vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.18);
+    animation: popover-in 0.18s ease;
+}
+.act-help-popover.hidden { display: none; }
+
+@keyframes popover-in {
+    from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+    to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.act-help-inner { padding: 20px; }
+
+.act-help-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+}
+.act-help-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+
+.act-help-intro {
+    font-size: 13px; color: var(--text-secondary);
+    line-height: 1.65; margin-bottom: 16px;
+}
+
+.act-help-list { display: flex; flex-direction: column; gap: 10px; }
+
+.act-help-item {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 10px 12px;
+    background: #f8f9fc;
+    border-radius: 10px;
+    border-left: 3px solid var(--purple-mid);
+}
+.act-help-name { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--purple); }
+.act-help-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+
+.hidden { display: none !important; }
+
+.col-activation.act-col-custom { width: max-content; }
+
+.act-box.has-custom {
+    width: auto;
+    min-width: 300px;
+}
+#custom-default-expr { width: 100px; flex: 0 0 auto; }
+
+.custom-act-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.custom-fx-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--purple);
+    flex-shrink: 0;
+    align-self: center;
+}
+.custom-eq-input {
+    flex: 1;
+    min-width: 0;
+    background: #fff;
+    border: 1.5px solid var(--purple-mid);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding: 5px 8px;
+    text-align: center;
+}
+.custom-eq-input:focus { outline: none; border-color: var(--purple); }
+.custom-eq-input.small { width: 64px; flex: 0 0 auto; }
+
+.custom-pieces-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.custom-brace {
+    font-size: 38px;
+    line-height: 1;
+    color: var(--purple);
+    font-weight: 300;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding-right: 2px;
+    user-select: none;
+}
+.custom-pieces-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.custom-piece-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #fff;
+    border: 1.5px solid var(--purple-mid);
+    border-radius: 8px;
+    padding: 5px 6px;
+    flex-wrap: wrap;
+}
+.piece-if {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-style: italic;
+}
+.piece-x {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.piece-num-input {
+    width: 30px;
+    background: var(--purple-light);
+    border: 1.5px solid var(--purple-mid);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-align: center;
+    padding: 4px 2px;
+}
+.piece-num-input:focus { outline: none; border-color: var(--purple); }
+.piece-op-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--purple-light);
+    border: 1.5px solid var(--purple-mid);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--purple);
+    padding: 3px 4px;
+    cursor: pointer;
+}
+.btn-remove-piece {
+    margin-left: auto;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: none;
+    background: var(--red-light);
+    color: var(--red);
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+.btn-remove-piece:hover { background: #fecaca; }
+
+.btn-add-piece {
+    align-self: center;
+    background: var(--purple-light);
+    border: 1.5px solid var(--purple-mid);
+    color: var(--purple);
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 14px;
+    cursor: pointer;
+}
+.btn-add-piece:hover { background: #ddd6fe; }
+
+.custom-main-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+}
+
+.debug-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+.debug-toggle input { display: none; }
+
+.debug-toggle-track {
+    width: 34px; height: 18px;
+    border-radius: 99px;
+    background: var(--border-mid);
+    position: relative;
+    transition: background 0.15s;
+    flex-shrink: 0;
+}
+.debug-toggle-thumb {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    transition: transform 0.15s;
+}
+.debug-toggle input:checked + .debug-toggle-track {
+    background: var(--text-primary);
+}
+.debug-toggle input:checked + .debug-toggle-track .debug-toggle-thumb {
+    transform: translateX(16px);
+}
+.debug-toggle-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+    body { padding: 12px; }
+    .input-node, .output-node { width: 155px; }
+    .eq-node    { width: 170px; }
+    .col-activation { width: 100px; }
+    .col-inputs  { margin-right: 56px; }
+    .col-neurons { margin-right: 40px; }
+    .col-activation { margin-right: 40px; }
+    .col-add-layer { margin-right: 40px; }
+}
+/* ── Beginner / Advanced toggle ───────────────────────────────── */
+.zoom-bar { align-items: center; gap: 24px; }
+.mode-toggle {
+    display: inline-flex;
+    border: 2px solid var(--blue-mid);
+    border-radius: 99px;
+    overflow: hidden;
+}
+.mode-btn {
+    background: transparent;
+    border: none;
+    padding: 6px 16px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue-bright);
+    cursor: pointer;
+}
+.mode-btn.active { background: var(--blue-bright); color: #fff; }
+
+/* Beginner: no activation blocks, no add/delete buttons, a big number instead of the graph */
+.beginner .zoom-control,
+.beginner .col-activation,
+.beginner .col-add-layer,
+.beginner .btn-add-col,
+.beginner .item-delete-btn { display: none !important; }
+/* Plots stay laid out (just invisible and out of flow) so Plotly keeps its
+   real width -- display:none made it size them wrong when switching to Advanced */
+.beginner .node-plot { position: absolute; visibility: hidden; width: 170px; pointer-events: none; }
+.beginner .node-header { flex-direction: column; align-items: stretch; gap: 8px; border-bottom: none; padding-bottom: 8px; }
+.beginner .node-reading {
+    margin-top: 4px;
+    font-size: calc(44px * var(--text-zoom));
+    letter-spacing: 0;
+    text-align: center;
+    color: var(--text-primary);
+    min-width: 0;
+    padding: 12px 0 4px;
+}
+
+/* Beginner-only transfer plot under the run button */
+.network-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; width: 100%; }   /* the Basic plot drops below the network when there is no room beside it */
+.network-main { flex-shrink: 0; }
+.transfer-card { display: none; justify-content: center; align-self: center; flex: 1 1 210px; min-width: 210px; }
+.beginner:not(.training) .transfer-card { display: flex; }
+.transfer-plot { width: 100%; max-width: 430px; height: 250px; }
+/* Greyed out until Run is pressed (play_network adds .running to <body>) */
+.transfer-plot { opacity: 0.3; filter: grayscale(1); transition: opacity 0.2s, filter 0.2s; }
+body.running .transfer-plot { opacity: 1; filter: none; }
+
+/* "Hit Run" overlay: sits above the greyed-out plot, hidden once running. */
+.transfer-card { position: relative; }
+.transfer-hint {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 700;
+    color: var(--text-primary);
+    pointer-events: none;
+}
+body.running .transfer-hint { display: none; }
+
+/* Advanced-only per-neuron plot, below the run button */
+.adv-plot-card { margin-top: 28px; }
+.beginner .adv-plot-card { display: none; }
+.adv-plot-controls {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 8px;
+    font-size: 12px; font-weight: 600; color: var(--text-secondary);
+}
+.adv-plot-controls select {
+    margin-left: 6px; padding: 4px 8px; border-radius: 6px;
+    border: 1px solid var(--border-mid); background: #fff;
+    font-family: var(--font-ui); font-size: 12px; color: var(--text-primary);
+}
+.adv-plot-note { color: var(--text-muted); font-weight: 500; }
+#adv-plot { width: 100%; }
+
+/* ── Just-in-time help ────────────────────────────────────────── */
+.help-btn {
+    position: absolute; top: -8px; left: -8px; z-index: 3;
+    width: 20px; height: 20px; padding: 0;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid var(--blue-bright);
+    color: var(--blue-bright);
+    font-family: var(--font-ui); font-size: 11px; font-weight: 700; line-height: 1;
+    cursor: pointer;
+}
+.help-btn:hover { background: var(--blue-bright); color: #fff; }
+.help-btn.inline { position: static; flex-shrink: 0; }
+.help-btn.corner { top: 0; left: auto; right: 0; }
+
+.help-popover {
+    position: fixed; z-index: 700;
+    width: 320px; max-width: 92vw;
+    padding: 14px 34px 14px 16px;
+    background: #fff;
+    border: 2px solid var(--blue-mid);
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+    font-size: 13px; line-height: 1.55; color: var(--text-secondary);
+}
+.help-popover.hidden { display: none; }
+.help-popover p { margin: 0 0 8px; }
+.help-popover a { font-weight: 700; color: var(--blue-bright); }
+
+.hint-banner {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    margin: 0 auto 16px; padding: 8px 14px; max-width: 720px;
+    background: var(--purple-light); border: 2px solid var(--purple-mid);
+    border-radius: 12px;
+    font-size: 13px; color: var(--text-primary);
+}
+.hint-banner.hidden { display: none; }
+.hint-close {
+    position: absolute; top: 4px; right: 8px;
+    background: none; border: none; cursor: pointer;
+    font-size: 18px; line-height: 1; color: var(--text-muted);
+}
+.hint-banner .hint-close { position: static; }
+
+.preset-select {
+    padding: 6px 12px; border-radius: 99px;
+    border: 2px solid var(--blue-mid); background: #fff;
+    font-family: var(--font-ui); font-size: 12px; font-weight: 700; color: var(--blue-bright);
+    cursor: pointer;
+}
+.preset-caption {
+    position: relative; margin: 0 auto 16px; max-width: 720px; padding: 10px 36px 10px 14px;
+    background: var(--purple-light); border: 2px solid var(--purple-mid); border-radius: 12px;
+    font-size: 13px; line-height: 1.5; text-align: center; color: var(--text-primary);
+}
+.preset-caption.hidden { display: none; }
+
+.collapse-note { margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+.collapse-note:empty { display: none; }
+.collapse-note b { font-family: var(--font-mono); color: var(--text-primary); }
+
+.goal-card {
+    display: flex; align-items: baseline; gap: 16px;
+    padding: 14px 28px;
+}
+.goal-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-primary); }
+.goal-card a { font-weight: 700; color: var(--blue-bright); }
+.page-wrap { padding-bottom: 40px; }   /* room above the fixed footer */
+
+/* ── Training mode ────────────────────────────────────────────── */
+.training-card { display: none; margin-top: 28px; }
+.training .training-card { display: block; }
+.training #add-input-btn,
+.training #add-output-btn { display: inline-flex !important; }
+.training .node-card .item-delete-btn:not(.item-delete-hidden) { display: flex !important; }
+
+.training-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; }
+.train-btn {
+    padding: 7px 16px; border-radius: 99px;
+    background: var(--blue-light); border: 2px solid var(--blue-mid); color: var(--blue-bright);
+    font-family: var(--font-ui); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.train-btn:hover { border-color: var(--blue-bright); }
+.train-btn.train-accent { background: var(--purple-light); border-color: var(--purple-mid); color: var(--purple); }
+.train-btn.recording { background: var(--red); border-color: var(--red); color: #fff; }
+.train-sep { width: 1px; height: 22px; background: var(--border-mid); margin: 0 4px; }
+.train-lr { font-size: 12px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.train-lr input {
+    width: 64px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-mid);
+    font-family: var(--font-mono); font-size: 12px;
+}
+.train-count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.train-status { min-height: 20px; padding-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+.training-plots { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.train-plot-wrap { flex: 2 1 420px; min-width: 300px; }
+.train-loss-wrap { flex: 1 1 280px; }
+.train-plot-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); padding-left: 55px; }
+#train-loss-plot { width: 100%; height: 300px; }
+#train-data-plot { width: 100%; }
+
+.train-group { display: inline-flex; align-items: center; gap: 5px; }
+.train-btn:disabled { opacity: 0.4; cursor: default; }
+.train-status { display: flex; align-items: center; gap: 8px; }
+.train-plot-title { display: flex; align-items: center; gap: 6px; }
+
+/* Training area: a light brown band across the bottom of the card, separate from the running controls above */
+.training .training-card {
+    margin: 28px -28px -28px;
+    padding: 24px 28px 28px;
+    background: #f6eee2;
+    border-top: 1px solid #e6d8c3;
+    border-radius: 0 0 var(--card-radius) var(--card-radius);
+}
+
+/* Training mode: "+ Activation layers" reveals the activation blocks and the layer/neuron controls */
+.act-toggle-btn {
+    display: none;
+    padding: 6px 14px; border-radius: 99px;
+    background: var(--purple-light); border: 2px solid var(--purple-mid); color: var(--purple);
+    font-family: var(--font-ui); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.training .act-toggle-btn { display: inline-block; }
+.training.show-act .col-activation,
+.training.show-act .col-add-layer { display: flex !important; }
+.training.show-act .btn-add-col { display: inline-flex !important; }
+.training.show-act .item-delete-btn:not(.item-delete-hidden) { display: flex !important; }
+
+.train-or { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.train-select {
+    padding: 6px 12px; border-radius: 99px;
+    border: 2px solid var(--blue-mid); background: var(--blue-light); color: var(--blue-bright);
+    font-family: var(--font-ui); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.train-select:disabled { opacity: 0.4; cursor: default; }
+.train-btn:disabled { opacity: 0.4; cursor: default; }
+.train-hint {
+    position: relative; margin: 0 0 12px; padding: 10px 36px 10px 14px;
+    background: var(--purple-light); border: 2px solid var(--purple-mid); border-radius: 12px;
+    font-size: 13px; line-height: 1.5; color: var(--text-primary);
+}
+.train-hint.hidden { display: none; }
+
+/* Training mode shows the Debug switch all the time (not just while Running), so values show as the robot is pushed by hand */
+.training .debug-toggle.hidden { display: flex !important; }
+
+/* Training mode: live plots in the input/output boxes (as in Advanced) instead of the big number */
+.training .node-plot { position: static; visibility: visible; width: auto; pointer-events: auto; }
+.training .node-header {
+    flex-direction: row; align-items: center; gap: 6px;
+    border-bottom: 1.5px solid rgba(0,0,0,0.06); padding-bottom: 5px;
+}
+.training .node-reading {
+    margin-top: 0; padding: 0; min-width: 40px; text-align: right;
+    font-size: 9px; letter-spacing: 0.05em; color: var(--text-muted);
+}
+
+/* Advanced plots: greyed out with "Hit Run" over them until Run is pressed (same as Basic) */
+.adv-plot-wrap { position: relative; }
+#adv-plot { opacity: 0.3; filter: grayscale(1); transition: opacity 0.2s, filter 0.2s; }
+body.running #adv-plot { opacity: 1; filter: none; }
+
+/* Basic: the narrower output boxes need a slightly smaller big number */
+.beginner:not(.training) .output-node .node-reading { font-size: calc(36px * var(--text-zoom)); }
+
+/* The input's name (x) is drawn on the arrow into the first neuron, so the name field beside the sensor is hidden */
+.cell-label { display: none; }
+
+/* Basic only: narrower input and output boxes, to leave room for the plot */
+.beginner:not(.training) .input-node,
+.beginner:not(.training) .output-node { width: 150px; }
+@media (max-width: 960px) {
+    .beginner:not(.training) .input-node,
+    .beginner:not(.training) .output-node { width: 140px; }
+}
+
+/* Editable names on the arrows (x, n1, ...) */
+.arrow-name {
+    position: absolute; z-index: 6; box-sizing: border-box;
+    height: 24px; padding: 0 3px;
+    text-align: center;
+    font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: #000;
+    background: rgba(255,255,255,0.9);
+    border: 1px solid transparent; border-radius: 6px;
+}
+.arrow-name:hover { border-color: var(--blue-mid); }
+.arrow-name:focus { outline: none; border-color: var(--blue-bright); background: #fff; }
+
+/* ── Fitting mode: hand-tune a network to an example curve (no devices, no recording) ── */
+.fitting #add-input-btn,
+.fitting #add-output-btn,
+.fitting .item-delete-btn,
+.fitting .act-toggle-btn,
+.fitting .preset-select,
+.fitting #preset-caption,
+.fitting .run-bar,
+.fitting .transfer-card,
+.fitting .train-or,
+.fitting #record-btn,
+.fitting #undo-btn,
+.fitting #remove-zero-btn,
+.fitting #clear-data-btn,
+.fitting #save-data-btn,
+.fitting #load-data-btn,
+.fitting #live-dot-toggle,
+.fitting label[data-tip="live"] { display: none !important; }
+.fitting .layers-row .col-activation:last-child { display: none !important; }
+.fitting .node-device-select,
+.fitting .plot-footer,
+.fitting .node-plot,
+.fitting .node-reading { display: none !important; }
+.fitting .input-node .node-header .train-select { width: 100%; min-width: 0; }
+.fitting .output-node { width: 230px; }
+.fitting .output-node .node-header { display: none !important; }
+#fit-mini-plot { display: none; width: 100%; height: 110px; }
+.fitting #fit-mini-plot { display: block; }
+
+/* Example curves live in Fitting now (in the input box); Training is for recorded data only */
+.training:not(.fitting) #example-select,
+.training:not(.fitting) #save-icon-btn,
+.training:not(.fitting) .train-or { display: none; }
+.fitting .zoom-control { display: flex !important; }
+
+.save-icon-btn { flex: none; display: none; padding: 4px 6px; line-height: 0; }
+.fitting .save-icon-btn { display: inline-flex; align-items: center; }
+.fitting .input-node .node-header { display: flex; align-items: center; gap: 4px; }
+.fitting .input-node .node-header .train-select { flex: 1; }
+
+/* ═══ Teaching features: controller demonstrations, virtual devices, link status, Save power ═══ */
+/* ── Controller demonstrations (dataset card) ─────────────────────────── */
+.teleop-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+    margin: 0 0 8px; padding: 6px 8px;
+    border: 1px dashed var(--border-mid); border-radius: 8px;
+    font-size: 12px;
+}
+.teleop-check, .teleop-field { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.teleop-field input[type="number"] { width: 52px; }
+.teleop-status { flex-basis: 100%; color: #64748b; min-height: 1em; }
+.teleop-status.teleop-warn { color: #b45309; font-weight: 600; }
+
+/* ── Virtual devices (Devices card) ───────────────────────────────────── */
+.devices-header { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.add-virtual-select {
+    padding: 6px 12px;
+    border: 1.5px dashed var(--border-mid);
+    border-radius: 99px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.virtual-devices { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin-top: 14px; }
+.virtual-devices:empty { display: none; }
+.vdev-card {
+    padding: 10px 16px 12px;
+    background: #f8f9fc;
+    border: 1.5px solid var(--border-mid);
+    border-radius: 14px;
+    animation: row-in 0.18s ease;
+}
+.vdev-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 8px; }
+.vdev-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.vdev-remove {
+    border: none; background: none; cursor: pointer;
+    color: var(--text-muted); font-size: 18px; line-height: 1; padding: 0 2px;
+}
+.vdev-remove:hover { color: var(--text-primary); }
+.vdev-body { display: flex; align-items: center; gap: 20px; }
+.vdev-wheels { display: flex; gap: 16px; }
+.vdev-help { margin: 0; max-width: 210px; font-size: 11px; line-height: 1.5; color: var(--text-secondary); }
+.vdev-help-faint { font-size: 11px; color: var(--text-muted); }
+.vdev-sensor { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.vdev-swatch { width: 100%; height: 22px; border: 1px solid var(--border-mid); border-radius: 6px; }
+.vdev-hslider { width: 160px; accent-color: var(--blue-bright); }
+
+/* ── "Add virtual device" row: dropdown + Add button + confirmation ───── */
+.add-virtual { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn-add-virtual {
+    padding: 6px 16px;
+    border: none;
+    border-radius: 99px;
+    background: var(--blue-bright);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+}
+.btn-add-virtual:hover:not(:disabled)  { opacity: 0.88; }
+.btn-add-virtual:active:not(:disabled) { transform: scale(0.97); }
+.btn-add-virtual:disabled { opacity: 0.35; cursor: not-allowed; }
+.add-virtual-status { font-size: 12px; font-weight: 600; color: var(--green); min-height: 1em; }
+
+/* ── Lost Bluetooth connection (Device chips) ─────────────────────────── */
+.device-status { display: none; font-size: 11px; font-weight: 700; color: var(--red); }
+.device-row.lost { border-color: var(--red); background: #fdf2f2; max-width: none; }
+.device-row.lost .device-status { display: inline; }
+.device-row.lost .device-indicator { background: var(--red); animation: none; }
+.device-row.lost .device-battery { opacity: 0.45; }
+
+.device-battery-age { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+.device-row.lost .device-battery-age { opacity: 0.45; }
+
+
+/* ── Save power (Devices card) and the "light off" note on a sensor's chip ─ */
+.save-power { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.device-note { display: none; font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.device-note:not(:empty) { display: inline; }
+.fitting .teleop-bar { display: none; }   /* Fitting uses example curves, not the robot */

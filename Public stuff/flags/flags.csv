@@ -1,0 +1,72 @@
+region,country,orientation,real_stripes,simplified,notes
+EUROPE,France,vertical,blue;white;red,no,
+EUROPE,Italy,vertical,green;white;red,no,
+EUROPE,Ireland,vertical,green;white;orange,no,
+EUROPE,Belgium,vertical,black;yellow;red,no,
+EUROPE,Romania,vertical,blue;yellow;red,no,same tokens as Chad
+EUROPE,Germany,horizontal,black;red;yellow,no,
+EUROPE,Netherlands,horizontal,red;white;blue,no,
+EUROPE,Luxembourg,horizontal,red;white;blue,no,same tokens as Netherlands
+EUROPE,Russia,horizontal,white;blue;red,no,
+EUROPE,Slovakia,horizontal,white;blue;red,yes,coat of arms dropped
+EUROPE,Serbia,horizontal,red;blue;white,yes,coat of arms dropped
+EUROPE,Bulgaria,horizontal,white;green;red,no,
+EUROPE,Hungary,horizontal,red;white;green,no,
+EUROPE,Lithuania,horizontal,yellow;green;red,no,
+EUROPE,Estonia,horizontal,blue;black;white,no,
+EUROPE,Austria,horizontal,red;white;red,no,
+EUROPE,Latvia,horizontal,red;white;red,yes,white band is narrow
+EUROPE,Spain,horizontal,red;yellow;red,yes,coat of arms dropped; yellow is double width
+EUROPE,Ukraine,horizontal,blue;yellow,no,
+EUROPE,Poland,horizontal,white;red,no,
+EUROPE,Monaco,horizontal,red;white,no,same as Indonesia
+AFRICA,Nigeria,vertical,green;white;green,no,
+AFRICA,Cote d'Ivoire,vertical,orange;white;green,no,reverse of Ireland
+AFRICA,Niger,horizontal,orange;white;green,yes,orange disc dropped
+AFRICA,Mali,vertical,green;yellow;red,no,reverse of Guinea
+AFRICA,Senegal,vertical,green;yellow;red,yes,star dropped
+AFRICA,Guinea,vertical,red;yellow;green,no,
+AFRICA,Ghana,horizontal,red;yellow;green,yes,star dropped
+AFRICA,Ethiopia,horizontal,green;yellow;red,yes,emblem dropped
+AFRICA,Cameroon,vertical,green;red;yellow,yes,star dropped
+AFRICA,Chad,vertical,blue;yellow;red,no,
+AFRICA,Gabon,horizontal,green;yellow;blue,no,
+AFRICA,Sierra Leone,horizontal,green;white;blue,no,
+AFRICA,Rwanda,horizontal,blue;yellow;green,yes,sun dropped; blue band is wider
+AFRICA,Egypt,horizontal,red;white;black,yes,eagle dropped
+AFRICA,Libya,horizontal,red;black;green,yes,crescent and star dropped; black is double width
+AFRICA,Malawi,horizontal,black;red;green,yes,sun dropped
+AFRICA,Mauritius,horizontal,red;blue;yellow;green,no,only 4-stripe flag
+AFRICA,The Gambia,horizontal,red;white;blue;white;green,no,white bands are thin
+AFRICA,Botswana,horizontal,blue;white;black;white;blue,no,
+ASIA,Indonesia,horizontal,red;white,no,
+ASIA,Yemen,horizontal,red;white;black,no,
+ASIA,Iraq,horizontal,red;white;black,yes,text dropped
+ASIA,India,horizontal,orange;white;green,yes,chakra dropped
+ASIA,Iran,horizontal,green;white;red,yes,emblem and text dropped
+ASIA,Tajikistan,horizontal,red;white;green,yes,crown and stars dropped
+ASIA,Armenia,horizontal,red;blue;orange,no,
+ASIA,Azerbaijan,horizontal,blue;red;green,yes,crescent and star dropped
+ASIA,Uzbekistan,horizontal,blue;white;green,yes,crescent; stars and red lines dropped
+ASIA,Mongolia,vertical,red;blue;red,yes,soyombo dropped
+ASIA,Laos,horizontal,red;blue;red,yes,white disc dropped; blue is double width
+ASIA,Lebanon,horizontal,red;white;red,yes,cedar dropped
+ASIA,Myanmar,horizontal,yellow;green;red,yes,star dropped
+ASIA,Thailand,horizontal,red;white;blue;white;red,no,blue is double width
+AMERICAS,Colombia,horizontal,yellow;blue;red,no,yellow is double width
+AMERICAS,Ecuador,horizontal,yellow;blue;red,yes,coat of arms dropped
+AMERICAS,Venezuela,horizontal,yellow;blue;red,yes,stars dropped
+AMERICAS,Bolivia,horizontal,red;yellow;green,no,civil flag
+AMERICAS,Peru,vertical,red;white;red,no,civil flag
+AMERICAS,Canada,vertical,red;white;red,yes,maple leaf dropped
+AMERICAS,Argentina,horizontal,blue;white;blue,yes,sun dropped
+AMERICAS,Guatemala,vertical,blue;white;blue,yes,emblem dropped
+AMERICAS,Honduras,horizontal,blue;white;blue,yes,stars dropped
+AMERICAS,El Salvador,horizontal,blue;white;blue,yes,coat of arms dropped
+AMERICAS,Nicaragua,horizontal,blue;white;blue,yes,coat of arms dropped
+AMERICAS,Mexico,vertical,green;white;red,yes,emblem dropped
+AMERICAS,Paraguay,horizontal,red;white;blue,yes,emblem dropped
+AMERICAS,Haiti,horizontal,blue;red,yes,coat of arms dropped
+AMERICAS,Barbados,vertical,blue;yellow;blue,yes,trident dropped
+AMERICAS,Costa Rica,horizontal,blue;white;red;white;blue,no,red is double width
+AMERICAS,Suriname,horizontal,green;white;red;white;green,yes,star dropped

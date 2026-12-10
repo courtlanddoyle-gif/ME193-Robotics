@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebThonny</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <div id="menubar">
+    <div class="menu"><button>File</button>
+      <div class="dropdown">
+        <a data-act="new">New<kbd>Ctrl+N</kbd></a>
+        <a data-act="open">Open…<kbd>Ctrl+O</kbd></a>
+        <a data-act="save">Save<kbd>Ctrl+S</kbd></a>
+        <a data-act="saveas">Save as…</a>
+        <a data-act="close">Close tab</a>
+      </div></div>
+    <div class="menu"><button>Edit</button>
+      <div class="dropdown">
+        <a data-act="undo">Undo<kbd>Ctrl+Z</kbd></a>
+        <a data-act="redo">Redo<kbd>Ctrl+Y</kbd></a>
+        <a data-act="comment">Comment out / in<kbd>Ctrl+/</kbd></a>
+        <a data-act="complete">Auto-complete<kbd>Ctrl+Space</kbd></a>
+        <a data-act="selectall">Select all<kbd>Ctrl+A</kbd></a>
+      </div></div>
+    <div class="menu"><button>View</button>
+      <div class="dropdown">
+        <a data-act="vars">Debugger panel</a>
+        <a data-act="clearshell">Clear shell</a>
+      </div></div>
+    <div class="menu"><button>Run</button>
+      <div class="dropdown">
+        <a data-act="run">Run current script<kbd>F5</kbd></a>
+        <a data-act="debug">Debug current script<kbd>F6</kbd></a>
+        <a data-act="over">Step over<kbd>F10</kbd></a>
+        <a data-act="into">Step into<kbd>F11</kbd></a>
+        <a data-act="out">Step out<kbd>Shift+F11</kbd></a>
+        <a data-act="continue">Continue<kbd>F8</kbd></a>
+        <a data-act="stop">Stop<kbd>Ctrl+F2</kbd></a>
+        <a data-act="restart">Restart (clear variables)</a>
+      </div></div>
+    <div class="menu"><button>Examples</button>
+      <div class="dropdown" id="examples-menu"></div></div>
+    <div class="menu"><button>Help</button>
+      <div class="dropdown"><a data-act="about">About WebThonny</a></div></div>
+    <div class="spacer"></div>
+    <div class="menu right"><button id="connectbtn">Connect</button>
+      <div class="dropdown">
+        <a data-conn="Double Motor">Double Motor <kbd>dm</kbd></a>
+        <a data-conn="Single Motor">Single Motor <kbd>sm</kbd></a>
+        <a data-conn="Color Sensor">Color Sensor <kbd>cs</kbd></a>
+        <a data-conn="Controller">Controller <kbd>ctrl</kbd></a>
+      </div></div>
+  </div>
+
+  <div id="toolbar">
+    <button class="tb" data-act="new" title="New (Ctrl+N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg></button>
+    <button class="tb" data-act="open" title="Open (Ctrl+O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7h7l2 2h9v10H3z"/></svg></button>
+    <button class="tb" data-act="save" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4z"/><path d="M7 4v6h9V4M7 20v-6h10v6"/></svg></button>
+    <span class="sep"></span>
+    <button class="tb" id="btn-run" data-act="run" title="Run current script (F5)"><svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#16a34a"/><path d="M9.5 7l7.5 5-7.5 5z" fill="#fff"/></svg></button>
+    <button class="tb" id="btn-debug" data-act="debug" title="Debug current script (F6)"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="14" rx="5" ry="6.5" fill="#f59e0b" fill-opacity=".3"/><path d="M12 7.5V20.5M7 14H3M21 14h-4M8 9L5 6M16 9l3-3M8.5 19.5L6 22M15.5 19.5L18 22"/></svg></button>
+    <button class="tb" id="btn-stop" data-act="stop" title="Stop / Restart (Ctrl+F2)"><svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#dc2626"/><rect x="8" y="8" width="8" height="8" rx="1" fill="#fff"/></svg></button>
+    <span class="grow"></span>
+    <div id="devices"><span class="none">No hubs connected</span></div>
+  </div>
+
+  <div id="main">
+    <div id="left">
+      <div id="tabs"></div>
+      <div id="editor"></div>
+      <div id="splitter" title="Drag to resize"></div>
+      <div id="shellwrap">
+        <div class="paneTitle"><span>Shell</span></div>
+        <div id="shell"><div id="shellout"></div><div id="shellin"><span id="prompt">&gt;&gt;&gt; </span><div id="shellbox"></div></div></div>
+      </div>
+    </div>
+    <div id="right">
+      <div class="paneTitle"><span>Debugger</span></div>
+      <div id="dbgbar">
+        <button data-act="over" disabled title="Step over (F10)">Over</button>
+        <button data-act="into" disabled title="Step into (F11)">Into</button>
+        <button data-act="out" disabled title="Step out (Shift+F11)">Out</button>
+        <button data-act="continue" disabled title="Continue to next breakpoint (F8)">Go</button>
+      </div>
+      <div class="sub">Call stack</div>
+      <div id="stack"><div class="none">Not debugging. Click a line number to set a breakpoint, then press Debug.</div></div>
+      <div class="sub">Variables</div>
+      <div id="vars"><table><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="statusbar"><span id="hubstatus">LEGO Education: lelib preloaded</span><span id="pystatus">Loading Python…</span></div>
+</div>
+<div id="btprompt" hidden><div><p>Python wants to connect to a LEGO hub.</p><button id="btgo">Choose hub…</button></div></div>
+<input type="file" id="fileinput" accept=".py,.txt,text/*" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/runmode/runmode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <script>
+        // Web Bluetooth (needed for the hardware) only exists in Chrome/Chromium browsers
+        if (!navigator.bluetooth) {
+            alert("AnnaCode only works with hardware in Google Chrome.\n\nPlease reopen this page in Chrome to connect to your hub.");
+        }
+    </script>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2026.3.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2026.3.1/core.js"></script>
+    <title>AnnaCode</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <py-config src="./pyscript.toml"></py-config>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <link rel="manifest" href="./psadc-manifest.json">
+</head>
+<body>
+    <!-- Loading splash -->
+    <div id="loading-splash" class="loading-splash">
+        <div class="loading-orb"></div>
+        <span class="loading-label">Starting up…</span>
+    </div>
+
+    <div class="page-wrap" id="page-wrap" style="display:none">
+
+        <!-- ── Goal card ─────────────────────────────────────────── -->
+        <div class="card goal-card">
+            <span class="connect-title">Goal</span>
+            <p>The goal is to learn how neural nets work. Start with the Example networks, and click the ? buttons for hints.
+                <a href="https://app.notion.com/p/A-Neuron-Anna-style-3fa2f91361d380e5804cccee36124bcb" target="_blank" rel="noopener">Full instructions on how to use this page are on A Neuron (Anna style).</a></p>
+        </div>
+
+        <!-- ── Connection card ───────────────────────────────────── -->
+        <div class="card connect-card">
+            <div class="connect-header devices-header">
+                <span class="connect-title">Devices</span>
+                <div class="add-virtual" title="No kit with you? Add a pretend device and use it like the real one.">
+                    <select class="add-virtual-select" id="add-virtual-select" aria-label="Virtual device to add">
+                        <option value="">Choose a virtual device…</option>
+                        <option value="controller">Controller (sliders and keyboard)</option>
+                        <option value="double_motor">Double Motor</option>
+                        <option value="single_motor">Single Motor</option>
+                        <option value="color_sensor">Color Sensor</option>
+                    </select>
+                    <button class="btn-add-virtual" id="add-virtual-btn" disabled>Add</button>
+                    <span class="add-virtual-status" id="add-virtual-status" role="status" aria-live="polite"></span>
+                </div>
+                <label class="save-power" title="The color sensor's light uses a lot of battery. With this ticked the light is off except while you are recording data or running the network, so the sensor's live reading is blank the rest of the time. Untick it to watch the sensor live.">
+                    <input type="checkbox" id="save-power" checked /> Save power: sensor light off unless recording or running
+                </label>
+            </div>
+            <div class="device-list" id="device-list">
+                <button class="btn-add-device" id="add-device-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.5">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Connect device
+                </button>
+            </div>
+
+            <!-- ── Virtual devices added with the dropdown above (misc_ui/virtual_devices.py) ── -->
+            <div class="virtual-devices" id="virtual-devices"></div>
+        </div>
+
+        <!-- ── Network card ──────────────────────────────────────── -->
+        <div class="card network-card">
+
+            <div class="zoom-bar">
+                <div class="mode-toggle" id="mode-toggle" title="Basic hides the activation blocks, the add buttons and the graphs">
+                    <button class="mode-btn active" id="mode-beginner-btn">Basic</button>
+                    <button class="mode-btn" id="mode-advanced-btn">Advanced</button>
+                    <button class="mode-btn" id="mode-fitting-btn">Fitting</button>
+                    <button class="mode-btn" id="mode-training-btn">Training</button>
+                </div>
+                <button class="act-toggle-btn" id="show-activation-btn" data-tip="act_toggle">+ Activation layers</button>
+                <select class="preset-select" id="preset-select" title="Load a worked example"></select>
+                <div class="zoom-control" title="Zoom the network diagram">
+                    <button class="btn-zoom" id="zoom-out-btn" title="Zoom out">&minus;</button>
+                    <span class="zoom-level" id="zoom-level-label">100%</span>
+                    <button class="btn-zoom" id="zoom-in-btn" title="Zoom in">+</button>
+                </div>
+            </div>
+
+            <div class="preset-caption hidden" id="preset-caption">
+                <span id="preset-caption-text"></span>
+                <button class="hint-close" id="preset-caption-close" title="Close this hint">&times;</button>
+            </div>
+            <div class="hint-banner hidden" id="hint-banner">
+                <span id="hint-text"></span>
+                <button class="hint-close" id="hint-close-btn" title="Dismiss">&times;</button>
+            </div>
+
+            <div class="network-body">
+            <div class="network-main">
+            <div class="network-wrap" id="network-wrap">
+                <svg id="arrow-svg" aria-hidden="true"></svg>
+
+                <!-- Inputs column -->
+                <div class="col col-inputs" id="col-inputs">
+                    <div class="col-items" id="inputs-container"></div>
+                    <button class="btn-add-col" id="add-input-btn" title="Add input">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.5">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        Input
+                    </button>
+                </div>
+
+                <!-- Layers: each layer contributes a neuron column + an activation column,
+                     appended here dynamically by main.py -->
+                <div class="layers-row" id="layers-container"></div>
+
+                <!-- Add layer -->
+                <div class="col col-add-layer" id="col-add-layer">
+                    <button class="btn-add-layer" id="add-layer-btn" title="Add a hidden layer">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.5">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>Layer</span>
+                    </button>
+                    <button class="help-btn inline" data-help="layer" title="Help">?</button>
+                </div>
+
+                <!-- Outputs column -->
+                <div class="col col-outputs" id="col-outputs">
+                    <div class="col-items" id="outputs-container"></div>
+                    <button class="btn-add-col" id="add-output-btn" title="Add output">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.5">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        Output
+                    </button>
+                </div>
+            </div>
+
+            <div class="run-bar">
+                <button class="btn-run-circle btn-run-play" id="play-btn" title="Run">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="6,3 20,12 6,21"/>
+                    </svg>
+                </button>
+                <button class="btn-run-circle btn-run-stop" id="stop-btn" title="Stop" disabled>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="5" y="5" width="14" height="14" rx="2"/>
+                    </svg>
+                </button>
+                <label class="debug-toggle hidden" id="debug-toggle-wrap" title="Show live values on the arrows">
+                    <input type="checkbox" id="debug-toggle" checked />
+                    <span class="debug-toggle-track"><span class="debug-toggle-thumb"></span></span>
+                    <span class="debug-toggle-label">Debug</span>
+                </label>
+            </div>
+            </div>
+
+            <div class="transfer-card" id="transfer-card">
+                <button class="help-btn corner" data-help="plot" title="Help">?</button>
+                <div class="transfer-plot" id="transfer-plot"></div>
+                <div class="transfer-hint">Hit Run</div>
+            </div>
+            </div>
+
+            <div class="training-card" id="training-card">
+                <div class="training-bar">
+                    <span class="train-group"><select class="train-select" id="example-select" data-tip="example"></select>
+                        <button class="train-btn save-icon-btn" id="save-icon-btn" data-tip="save_example" aria-label="Save example data">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+                        <span class="train-or">or</span>
+                        <button class="train-btn" id="record-btn" data-tip="record">Record</button></span>
+                    <span class="train-group"><button class="train-btn" id="undo-btn" data-tip="undo" disabled>Undo</button></span>
+                    <span class="train-group"><button class="train-btn" id="remove-zero-btn" data-tip="remove_zero">Remove zero-speed points</button></span>
+                    <span class="train-group"><button class="train-btn" id="clear-data-btn" data-tip="clear">Clear</button></span>
+                    <span class="train-group"><button class="train-btn" id="save-data-btn" data-tip="save">Save</button></span>
+                    <span class="train-group"><button class="train-btn" id="load-data-btn" data-tip="load">Load</button></span>
+                    <input type="file" id="load-file" accept=".tsv,.txt,text/tab-separated-values,text/plain" hidden />
+                </div>
+                <!-- ── Controller demonstrations (see misc_ui/teleop.py) ── -->
+                <div class="teleop-bar" id="teleop-bar">
+                    <label class="teleop-check" title="The controller's joysticks drive the motors. While this is on, Record stores what you commanded as the answer for each sensor reading.">
+                        <input type="checkbox" id="teleop-enable" /> Drive with controller
+                    </label>
+                    <label class="teleop-field" title="Motor speed when a stick is pushed all the way">Max speed
+                        <input type="number" id="teleop-max" value="50" min="5" max="100" step="5" /> %
+                    </label>
+                    <label class="teleop-check" title="Instead of recording the exact motor speed, record the nearest of five levels: 0, half or full of Max speed, forward or backward. Fewer choices can be easier to learn. Applies to what is recorded from now on, including corrections while running.">
+                        <input type="checkbox" id="teleop-snap" /> Snap speeds to 5 levels (0, &plusmn;&frac12;, &plusmn;1 of Max speed)
+                    </label>
+                    <label class="teleop-check" title="Tick this if the other end of your car is its front. Forward and back swap, and the sticks switch wheels so left still turns left and right still turns right.">
+                        <input type="checkbox" id="teleop-reverse" /> Reverse
+                    </label>
+                    <label class="teleop-check" title="While the network is running, push a stick to take over. Your correction is added to the training data.">
+                        <input type="checkbox" id="teleop-log" checked /> Add my corrections while running
+                    </label>
+                    <span class="teleop-status" id="teleop-status"></span>
+                </div>
+                <div class="training-bar">
+                    <span class="train-group"><button class="train-btn" id="randomize-btn" data-tip="randomize">Randomize weights</button></span>
+                    <span class="train-group"><button class="train-btn train-accent" id="step-btn" data-tip="step">Step</button></span>
+                    <span class="train-group"><button class="train-btn train-accent" id="train-btn" data-tip="train">Train 50 epochs</button></span>
+                    <span class="train-group"><label class="train-lr" data-tip="lr">Learning rate
+                        <input type="number" id="train-lr" value="0.05" step="any" min="0" /></label></span>
+                    <span class="train-group"><label class="train-lr" data-tip="live"><input type="checkbox" id="live-dot-toggle" checked /> Show live reading</label></span>
+                    <span class="train-count" id="train-count">0 points</span>
+                </div>
+                <div class="train-status"><span id="train-status">Pick a device and a value for each input and output. With the neural network <em>not</em> running, give it examples by clicking the Record button, selecting "Drive with controller", and driving with the controller (or push the robot through its paces by hand).</span>
+                    <button class="help-btn inline" data-help="dataplot" title="Help">?</button></div>
+                <div class="train-hint hidden" id="train-hint">
+                    <span id="train-hint-text"></span>
+                    <button class="hint-close" id="train-hint-close" title="Close this hint">&times;</button>
+                </div>
+                <div class="training-plots">
+                    <div class="train-plot-wrap"><div id="train-data-plot"></div></div>
+                    <div class="train-plot-wrap train-loss-wrap"><div class="train-plot-title">Loss <button class="help-btn inline" data-help="loss" title="Help">?</button></div><div id="train-loss-plot"></div></div>
+                </div>
+            </div>
+
+            <div class="adv-plot-card" id="adv-plot-card">
+                <div class="adv-plot-controls">
+                    <label>x axis:
+                        <select id="adv-x-select"></select>
+                    </label>
+                    <button class="help-btn inline" data-help="plot" title="Help">?</button>
+                    <span class="adv-plot-note">solid = after activation &middot; dashed = before activation &middot; dot and red lines = live value</span>
+                </div>
+                <div class="collapse-note" id="collapse-note"></div>
+                <div class="adv-plot-wrap">
+                    <div id="adv-plot"></div>
+                    <div class="transfer-hint">Hit Run</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ── Just-in-time help popover ─────────────────────────────── -->
+    <div id="help-popover" class="help-popover hidden">
+        <button class="hint-close" id="help-close-btn" title="Close">&times;</button>
+        <p id="help-body"></p>
+        <a href="https://app.notion.com/p/A-Neuron-Anna-style-3fa2f91361d380e5804cccee36124bcb" target="_blank" rel="noopener">Learn more</a>
+    </div>
+
+    <!-- ── Activation help popover ───────────────────────────────── -->
+    <div id="act-help-popover" class="act-help-popover hidden">
+        <div class="act-help-inner">
+            <div class="act-help-header">
+                <span class="act-help-title">Activation functions</span>
+                <button class="btn-icon" id="close-act-help-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="act-help-intro">
+                An activation function is applied to each neuron's output before it becomes
+                usable downstream. It introduces non-linearity so the network can learn
+                complex patterns. One activation function is shared by every neuron.
+                Without one, any number of neurons and layers collapses into a single line (y = mx + b);
+                a non-linear activation stops that, so line segments can add up to curves.
+            </p>
+            <div class="act-help-list">
+                <div class="act-help-item">
+                    <span class="act-help-name">None</span>
+                    <span class="act-help-desc">No transformation. Output passes through unchanged (identity).</span>
+                </div>
+                <div class="act-help-item">
+                    <span class="act-help-name">ReLU</span>
+                    <span class="act-help-desc">y = max(0, x). Keeps positives, sets negatives to zero. Cheap, so common in deep networks, but a neuron stuck at 0 can &ldquo;die&rdquo; (leaky ReLU, max(0.01x, x), avoids that).</span>
+                </div>
+                <div class="act-help-item">
+                    <span class="act-help-name">Sigmoid</span>
+                    <span class="act-help-desc">y = 1 / (1 + e<sup>&minus;x</sup>). An S-curve between 0 and 1. Good for probability outputs.</span>
+                </div>
+                <div class="act-help-item">
+                    <span class="act-help-name">Tanh</span>
+                    <span class="act-help-desc">y = (e<sup>x</sup> &minus; e<sup>&minus;x</sup>) / (e<sup>x</sup> + e<sup>&minus;x</sup>). Between &minus;1 and 1; being centred on zero can mean faster training.</span>
+                </div>
+                <div class="act-help-item">
+                    <span class="act-help-name">Softplus</span>
+                    <span class="act-help-desc">y = ln(1 + e<sup>x</sup>). A smooth ReLU that only approaches zero, with no hard cut-off.</span>
+                </div>
+                <div class="act-help-item">
+                    <span class="act-help-name">Custom</span>
+                    <span class="act-help-desc">Define your own f(x), optionally as separate pieces over different ranges of x.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="py" src="./main.py"></script>
+<svg style="z-index:9997;position:fixed;bottom:0;right:0" viewBox="0 0 315 27" width="315" height="27">
+  <path d="M143.905 0.043004L85.585 0.105C75.385 0.0870005 66.415 1.866 58.655 5.535C50.765 9.265 42.855 12.989 34.975 16.73C27.165 20.443 26.057 22.638 15.778 22.501C5.775 22.368 2.44 26.781 0 26.781L0.545006 26.693C22.005 26.672 43.455 26.676 64.915 26.676C90.655 26.676 116.395 26.665 142.135 26.699C143.115 26.699 143.915 26.259 143.915 25.707C143.855 11.729 143.855 14.026 143.915 0.0490007L143.905 0.043004Z" fill="#292929"></path>
+  <path d="M140.258 0L315 0.340524L314.966 27L140 26.9616L140.258 0Z" fill="#292929"></path>
+</svg>
+<div style="z-index:9998;font-family:sans-serif;background-color:#292929;padding:2px 8px;position:fixed;bottom:0;right:0;left:0"></div>
+<div style="z-index:9999;color:white;font-size: 0.7rem;font-family:sans-serif;padding: 5px;position:fixed;bottom:0;right:0">
+  <a href="https://github.com/chrisbuerginrogers/ME193-Robotics/tree/main/Public%20stuff/AnnaCode" id="view-code" target="_blank" rel="noopener" style="color:#FFF;text-decoration:none;">View Code</a><span id="install-pwa-section" hidden>&nbsp;│&nbsp; <a id="install-pwa" style="cursor:pointer; color:#FFF;">Install</a></span>&nbsp;&nbsp
+</div>
+
+<script>
+let installPrompt = null;
+const installSection = document.querySelector("#install-pwa-section")
+const installButton = document.querySelector("#install-pwa");
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  if ("onappinstalled" in window) {
+    installSection.removeAttribute("hidden")
+  }
+  event.preventDefault();
+  installPrompt = event;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!installPrompt) {
+    return;
+  }
+  const result = await installPrompt.prompt();
+  disableInAppInstallPrompt();
+});
+
+function disableInAppInstallPrompt() {
+  installPrompt = null;
+  installButton.setAttribute("hidden", "");
+};
+</script>
+
+<script>
+  const heap_app_id = "";   // analytics disabled (was the pyscript.com Heap id)
+  // Only add analytics if we got an id
+  if (heap_app_id) {
+    // Analytics code
+    window.heap=window.heap||[],heap.load=function(e,t){window.heap.appid=e,window.heap.config=t=t||{};var r=document.createElement("script");r.type="text/javascript",r.async=!0,r.src="https://cdn.heapanalytics.com/js/heap-"+e+".js";var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(r,a);for(var n=function(e){return function(){heap.push([e].concat(Array.prototype.slice.call(arguments,0)))}},p=["addEventProperties","addUserProperties","clearEventProperties","identify","resetIdentity","removeEventProperty","setEventProperties","track","unsetEventProperty"],o=0;o<p.length;o++)heap[p[o]]=n(p[o])};
+    heap.load(heap_app_id);
+
+    // Add event listener to the view-code link
+    document.querySelector("#view-code").addEventListener("click", () => {
+      heap.track("PSADC - View Code");
+    });
+    // Add event listener to the install-pwa link
+    document.querySelector("#install-pwa").addEventListener("click", () => {
+      heap.track("PSADC - Install PWA");
+    });
+  }
+</script></body>
+</html>

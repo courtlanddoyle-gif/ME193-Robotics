@@ -5,6 +5,11 @@
 !README.md
 !Public stuff/
 !Public stuff/**
+!Kat-Projects/
+!Kat-Projects/**
+
+# Local venv, ignored even inside "Kat-Projects"
+Kat-Projects/MQTT/
 
 # OS / editor junk files, ignored even inside "Public stuff"
 **/.DS_Store
@@ -20,3 +25,10 @@
 **/__pycache__/
 **/*.pyc
 **/*.pyo
+
+# Throwaway venv created by virtualTesting/setup_test_env.py, ignored even
+# inside "Public stuff"
+Public stuff/virtualTesting/test/
+
+# Private project brief for the flags page (the page itself is published)
+Public stuff/flags/README.md
