@@ -428,8 +428,8 @@ def main():
     if args.stdin:
         link = StdinLink()
     else:
-        from mqtt_link import MqttLink
-        link = MqttLink(log=log)
+        from mqtt_link import MultiLink
+        link = MultiLink(log=log)
     dog = Dog(robot, link)
     log(f"{config.DOG_NAME} ready: commands on {config.CMD_TOPIC}, status on {config.STATUS_TOPIC}")
 

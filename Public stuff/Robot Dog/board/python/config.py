@@ -9,6 +9,10 @@ OWNER = "courtland"         # your first name, lower case: goes in the topics
 BROKER_HOST = "test.mosquitto.org"
 BROKER_WS_PORT = 8080
 BROKER_TCP_PORT = 1883
+# Backup brokers Rover ALSO listens on, with the same topics: the class broker
+# sometimes refuses new connections for hours. (host, websocket port, tcp port)
+# Replies go out on every broker. Set to [] to use only the class broker.
+BACKUP_BROKERS = [("broker.hivemq.com", 8000, 1883)]
 
 CMD_TOPIC = f"ME193/q/{OWNER}/cmd"        # commands come in here
 STATUS_TOPIC = f"ME193/q/{OWNER}/status"  # what it's doing, retained, kept fresh;

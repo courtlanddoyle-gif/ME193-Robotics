@@ -246,6 +246,8 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; gap: 5
   <select id="broker" title="Broker">
     <option value="ws://test.mosquitto.org:8080/mqtt">ws://test.mosquitto.org:8080 (class)</option>
     <option value="wss://test.mosquitto.org:8081/mqtt">wss://test.mosquitto.org:8081 (secure)</option>
+    <option value="ws://broker.hivemq.com:8000/mqtt">ws://broker.hivemq.com:8000 (backup)</option>
+    <option value="wss://broker.hivemq.com:8884/mqtt">wss://broker.hivemq.com:8884 (backup, secure)</option>
   </select>
   <button id="connectBtn" class="primary">Connect</button>
   <span style="flex:1"></span>
@@ -354,8 +356,9 @@ function connect() {
   if (client && connected) { client.disconnect(); return; }
   const url = new URL($('broker').value);
   const id = 'console-' + Math.random().toString(16).slice(2, 10);
-  client = new Paho.Client(url.hostname, Number(url.port), url.pathname || '/mqtt', id);
-  client.onConnectionLost = r => { setConn(false, 'connection lost: ' + (r.errorMessage || '')); };
+  const c = client = new Paho.Client(url.hostname, Number(url.port), url.pathname || '/mqtt', id);
+  // ignore a "lost" from an old connection after switching brokers
+  client.onConnectionLost = r => { if (c === client) setConn(false, 'connection lost: ' + (r.errorMessage || '')); };
   client.onMessageArrived = onMessage;
   setConn(false, 'connecting…');
   client.connect({
@@ -491,6 +494,14 @@ function send(text) {
   publish(ROOT + selected + '/cmd', text);
 }
 $('connectBtn').onclick = connect;
+// remember the broker; switching brokers reconnects straight away
+{ const b = load('broker', null);
+  if (b && [...$('broker').options].some(o => o.value === b)) $('broker').value = b; }
+$('broker').onchange = () => {
+  save('broker', $('broker').value);
+  if (client && connected) { try { client.disconnect(); } catch (e) {} }
+  connected = false; connect();
+};
 $('sendBtn').onclick = () => send();
 $('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 $('stopBtn').onclick = () => send('stop');
