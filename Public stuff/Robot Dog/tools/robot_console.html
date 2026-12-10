@@ -3,111 +3,299 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ME193 Robot Console</title>
+<title>Rover Dog Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.1.0/paho-mqtt.min.js"></script>
 <style>
+/* Colors pulled from Rover himself: plywood deck, blue painter's tape,
+   black servo + tail, yellow wheel hubs, the LED matrix. */
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2430; --muted: #6b7686; --line: #e1e5eb;
-  --accent: #2f6fde; --accent-ink: #ffffff; --ok: #1f9d55; --warn: #c27c0e; --bad: #d23b3b;
-  --think: #7c4dd6; --chip: #eef2f8; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --wood: #e4c99c; --wood-2: #d6b682; --grain: rgba(120, 82, 36, .10);
+  --paper: #fffaf1; --ink: #2a2118; --muted: #7a6a58; --line: #e6d6bd;
+  --tape: #8dbbe6; --tape-ink: #1f4f7c; --black: #1b1b1b; --hub: #f2c230;
+  --ok: #2e9a55; --warn: #c27c0e; --bad: #d23b3b; --think: #7c4dd6;
+  --chip: #f4e8d4; --bubble-out: #dcebfa; --bubble-in: #fff3d6;
+  --led-off: #2a3a46; --led-on: #e8f4ff; --led-bg: #13232e;
+  --shadow: 0 2px 0 rgba(90, 60, 20, .18), 0 8px 20px rgba(90, 60, 20, .10);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display: Fredoka, "Trebuchet MS", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12151a; --panel: #1b2027; --ink: #e6e9ee; --muted: #94a0b0; --line: #2b323c;
-    --accent: #5b8ff0; --chip: #242b35;
+    --wood: #2b2119; --wood-2: #251c15; --grain: rgba(255, 220, 170, .04);
+    --paper: #362a20; --ink: #f4ead9; --muted: #bba78d; --line: #4b3b2d;
+    --tape: #3d6a96; --tape-ink: #d7e8fa; --chip: #44352a; --bubble-out: #26405c; --bubble-in: #4a3a22;
+    --shadow: 0 2px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.25);
   }
 }
+:root[data-theme="dark"] {
+  --wood: #2b2119; --wood-2: #251c15; --grain: rgba(255, 220, 170, .04);
+  --paper: #362a20; --ink: #f4ead9; --muted: #bba78d; --line: #4b3b2d;
+  --tape: #3d6a96; --tape-ink: #d7e8fa; --chip: #44352a; --bubble-out: #26405c; --bubble-in: #4a3a22;
+  --shadow: 0 2px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.25);
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px;
-  background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-header h1 { font-size: 17px; margin: 0 8px 0 0; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); display: inline-block; }
-.dot.on { background: var(--ok); }
+body {
+  margin: 0; color: var(--ink); font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background-color: var(--wood);
+  /* plywood grain */
+  background-image:
+    repeating-linear-gradient(178deg, transparent 0 22px, var(--grain) 22px 24px, transparent 24px 61px),
+    repeating-linear-gradient(181deg, transparent 0 9px, var(--grain) 9px 10px, transparent 10px 37px),
+    linear-gradient(180deg, var(--wood), var(--wood-2));
+  background-attachment: fixed;
+  min-height: 100vh;
+}
 input, select, button, textarea { font: inherit; color: inherit; }
-input[type=text], select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
-button { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
-button:hover { border-color: var(--accent); }
-button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-button.stop { background: var(--bad); color: #fff; border-color: var(--bad); font-weight: 700; letter-spacing: .5px; }
-main { display: grid; grid-template-columns: 280px 1fr; gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
-@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-.panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
-.robot { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
-.robot.sel { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
-.robot .name { font-weight: 650; display: flex; align-items: center; gap: 8px; }
-.robot .sub { color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
-.badge { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--chip); color: var(--muted); }
+h1, h2, .display { font-family: var(--display); }
+
+/* ---------- header ---------- */
+header {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  padding: 10px 16px; position: sticky; top: 0; z-index: 5;
+  background: var(--paper); border-bottom: 3px solid var(--black); box-shadow: var(--shadow);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg.rover { width: 132px; height: 84px; flex: none; }
+.brand h1 { font-size: 26px; margin: 0; line-height: 1; letter-spacing: .3px; }
+.brand .tag { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.conn { display: flex; align-items: center; gap: 8px; background: var(--chip); padding: 6px 10px; border-radius: 99px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--bad); display: inline-block; box-shadow: 0 0 0 3px rgba(210,59,59,.18); }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(46,154,85,.2); }
+#connText { font-size: 13px; color: var(--muted); }
+select, input[type=text] {
+  background: var(--paper); border: 2px solid var(--line); border-radius: 10px; padding: 7px 10px;
+}
+select:focus, input[type=text]:focus { outline: none; border-color: var(--tape); }
+button {
+  border: 2px solid var(--line); background: var(--paper); border-radius: 10px; padding: 7px 13px;
+  cursor: pointer; font-weight: 600; transition: transform .08s ease, border-color .15s;
+}
+button:hover { border-color: var(--tape); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--black); color: #fff; border-color: var(--black); }
+button.primary:hover { border-color: var(--hub); }
+.stop {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--bad); color: #fff; border: 3px solid #8f1f1f; border-radius: 99px;
+  padding: 9px 20px; font-family: var(--display); font-size: 18px; letter-spacing: 1px;
+  box-shadow: 0 3px 0 #8f1f1f;
+}
+.stop:hover { border-color: #8f1f1f; filter: brightness(1.06); }
+.stop:active { transform: translateY(2px); box-shadow: 0 1px 0 #8f1f1f; }
+.stop .sq { width: 12px; height: 12px; background: #fff; border-radius: 2px; }
+
+/* the tail wags while Rover is busy, and briefly whenever he replies */
+#tail { transform-box: view-box; transform-origin: 46px 46px; }
+.rover.wag #tail { animation: wag .32s ease-in-out infinite alternate; }
+@keyframes wag { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+.rover #wheel { transform-box: view-box; transform-origin: 104px 98px; }
+.rover.drive #wheel { animation: roll 1s linear infinite; }
+@keyframes roll { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rover.wag #tail, .rover.drive #wheel { animation: none; } }
+
+/* ---------- layout ---------- */
+main { display: grid; grid-template-columns: 300px 1fr; gap: 18px; padding: 18px 16px 40px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 880px) { main { grid-template-columns: 1fr; } .brand svg.rover { width: 104px; height: 66px; } }
+.panel {
+  position: relative; background: var(--paper); border-radius: 14px; padding: 16px; box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+}
+/* blue painter's tape on the corners, like on Rover's deck */
+.panel::before, .panel::after {
+  content: ""; position: absolute; width: 58px; height: 18px; background: var(--tape); opacity: .85;
+  top: -7px; border-radius: 2px;
+}
+.panel::before { left: 14px; transform: rotate(-4deg); }
+.panel::after { right: 14px; transform: rotate(3deg); }
+.panel h2 { font-size: 19px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.panel .sub-h { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.paw { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.gap { margin-top: 20px; }
+.hint { color: var(--muted); font-size: 13px; }
+
+/* ---------- robots ("the pack") ---------- */
+.robot {
+  display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center;
+  border: 2px solid var(--line); border-radius: 12px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer;
+  background: var(--paper); transition: border-color .15s, transform .1s;
+}
+.robot:hover { border-color: var(--tape); }
+.robot.sel { border-color: var(--black); box-shadow: 0 3px 0 var(--black); }
+.robot .tagdisc {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--hub); color: var(--black); border: 3px solid var(--black);
+  font-family: var(--display); font-weight: 700; font-size: 17px;
+}
+.robot .name { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--display); font-size: 16px; }
+.robot .sub { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--muted); font-weight: 700; font-family: system-ui, sans-serif; }
 .badge.idle { color: var(--ok); } .badge.busy { color: var(--warn); } .badge.thinking { color: var(--think); }
 .badge.offline { color: var(--bad); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-#cmd { flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
-.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.quick button { font-size: 13px; padding: 5px 10px; background: var(--chip); border-color: transparent; }
-.status-card { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-.kv { background: var(--chip); border-radius: 8px; padding: 8px 10px; }
-.kv .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+/* ---------- command ---------- */
+.target { display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border-radius: 99px; padding: 2px 10px; font-size: 13px; font-family: var(--mono); color: var(--muted); }
+.cmdbox { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+#cmd {
+  flex: 1; min-width: 200px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--paper); font-size: 16px;
+}
+#cmd:focus { outline: none; border-color: var(--black); }
+#sendBtn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; font-family: var(--display); font-size: 17px; }
+.tricks-h { font-family: var(--display); font-size: 15px; margin: 14px 0 6px; color: var(--muted); }
+.quick { display: flex; flex-wrap: wrap; gap: 7px; }
+/* trick buttons are little dog bones */
+.quick button {
+  position: relative; font-size: 13px; padding: 6px 16px; border: none; border-radius: 99px;
+  background: var(--chip); margin: 0 6px;
+}
+.quick button::before, .quick button::after {
+  content: ""; position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -11px; border-radius: 50%;
+  background: var(--chip); box-shadow: 0 10px 0 var(--chip);
+}
+.quick button::before { left: -6px; } .quick button::after { right: -6px; }
+.quick button:hover, .quick button:hover::before, .quick button:hover::after { background: var(--hub); color: var(--black); }
+.quick button:hover::before, .quick button:hover::after { box-shadow: 0 10px 0 var(--hub); }
+
+/* ---------- status: LED matrix face + facts ---------- */
+.statuswrap { display: grid; grid-template-columns: auto 1fr; gap: 14px; margin-top: 16px; align-items: start; }
+@media (max-width: 560px) { .statuswrap { grid-template-columns: 1fr; } }
+.matrix {
+  background: var(--led-bg); border: 4px solid var(--black); border-radius: 10px; padding: 8px;
+  display: grid; grid-template-columns: repeat(13, 9px); gap: 3px; width: max-content;
+}
+.matrix i { width: 9px; height: 9px; border-radius: 50%; background: var(--led-off); display: block; }
+.matrix i.on { background: var(--led-on); box-shadow: 0 0 5px var(--led-on); }
+.matrix-cap { text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--display); }
+.status-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.kv { background: var(--chip); border-radius: 10px; padding: 8px 10px; }
+.kv .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
 .kv .v { font-weight: 600; overflow-wrap: anywhere; }
-#log { font-family: var(--mono); font-size: 13px; max-height: 55vh; overflow: auto; margin-top: 8px; }
-.msg { padding: 5px 0; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 70px 1fr; gap: 8px; }
-.msg .t { color: var(--muted); }
-.msg .tp { color: var(--accent); }
-.msg.out .tp { color: var(--warn); }
-.msg.reply .tp { color: var(--ok); }
-.msg .body { overflow-wrap: anywhere; white-space: pre-wrap; }
-.hint { color: var(--muted); font-size: 13px; }
+
+/* ---------- message log as chat bubbles ---------- */
+#log { max-height: 58vh; overflow: auto; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.msg { max-width: 86%; display: flex; flex-direction: column; }
+.msg .meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin: 0 6px 2px; }
+.msg .tp { font-family: var(--mono); }
+.msg .body {
+  padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--chip); border-bottom-left-radius: 4px;
+}
+.msg.reply .body { background: var(--bubble-in); border: 1px solid var(--line); }
+.msg.out { align-self: flex-end; align-items: flex-end; }
+.msg.out .body { background: var(--bubble-out); border-bottom-left-radius: 14px; border-bottom-right-radius: 4px; }
+.msg.status .body { font-family: var(--mono); font-size: 12px; opacity: .8; }
 label.small { font-size: 13px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
+.empty { text-align: center; color: var(--muted); padding: 24px 0; }
+.empty svg { width: 36px; height: 36px; fill: var(--line); display: block; margin: 0 auto 6px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="paw" viewBox="0 0 24 24">
+    <ellipse cx="6" cy="9" rx="2.3" ry="3"/><ellipse cx="10" cy="5.2" rx="2.3" ry="3"/>
+    <ellipse cx="14.6" cy="5.2" rx="2.3" ry="3"/><ellipse cx="18.5" cy="9" rx="2.3" ry="3"/>
+    <path d="M12.2 11c3 0 6.3 4.3 6.3 6.8 0 2.2-2 2.7-3.3 2.4-1.2-.3-2-.9-3-.9s-1.8.6-3 .9c-1.3.3-3.3-.2-3.3-2.4 0-2.5 3.3-6.8 6.3-6.8z"/>
+  </symbol>
+</svg>
+
 <header>
-  <h1>🐕 ME193 Robot Console</h1>
-  <span class="dot" id="connDot"></span><span id="connText" class="hint">disconnected</span>
+  <div class="brand">
+    <!-- Rover, side view: plywood deck, black tire with yellow hub, MG995 tail servo,
+         curly black tail, UNO Q with its LED matrix, camera up front, caster -->
+    <svg class="rover" id="roverArt" viewBox="0 0 220 140" role="img" aria-label="Rover the robot dog">
+      <line x1="4" y1="134" x2="216" y2="134" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 6" opacity=".5"/>
+      <g id="tail">
+        <path d="M46 46 C 30 40, 20 56, 24 76 C 27 92, 18 104, 6 108" fill="none" stroke="#151515" stroke-width="8" stroke-linecap="round"/>
+      </g>
+      <circle cx="46" cy="46" r="13" fill="#262626" stroke="#000" stroke-width="2"/>
+      <circle cx="46" cy="46" r="3" fill="#777"/>
+      <rect x="54" y="32" width="38" height="36" rx="3" fill="#161616"/>
+      <rect x="62" y="27" width="5" height="7" fill="#161616"/><rect x="78" y="27" width="5" height="7" fill="#161616"/>
+      <rect x="22" y="68" width="182" height="11" rx="2" fill="#d9b680" stroke="#9c7746" stroke-width="2"/>
+      <rect x="150" y="66" width="26" height="6" fill="#8dbbe6" opacity=".9"/>
+      <rect x="112" y="52" width="58" height="16" rx="2" fill="#1d3b4f"/>
+      <g fill="#cfe6ff">
+        <circle cx="120" cy="58" r="1.4"/><circle cx="125" cy="58" r="1.4"/><circle cx="130" cy="58" r="1.4"/>
+        <circle cx="135" cy="58" r="1.4"/><circle cx="120" cy="63" r="1.4"/><circle cx="130" cy="63" r="1.4"/>
+        <circle cx="135" cy="63" r="1.4"/><circle cx="125" cy="63" r="1.4"/>
+      </g>
+      <path d="M100 52 C 104 40, 112 40, 116 52" fill="none" stroke="#c0392b" stroke-width="2"/>
+      <path d="M96 54 C 102 36, 114 36, 120 54" fill="none" stroke="#e67e22" stroke-width="2"/>
+      <rect x="196" y="50" width="16" height="18" rx="3" fill="#222"/>
+      <circle cx="208" cy="59" r="4.5" fill="#4a6b85"/><circle cx="209" cy="58" r="1.5" fill="#cfe6ff"/>
+      <g id="wheel">
+        <circle cx="104" cy="98" r="34" fill="#141414"/>
+        <circle cx="104" cy="98" r="30" fill="none" stroke="#2e2e2e" stroke-width="5" stroke-dasharray="7 5"/>
+        <circle cx="104" cy="98" r="16" fill="#f2c230" stroke="#b8901c" stroke-width="2"/>
+        <rect x="101" y="85" width="6" height="26" rx="2" fill="#b8901c"/>
+      </g>
+      <rect x="184" y="79" width="6" height="40" fill="#555"/>
+      <circle cx="187" cy="124" r="9" fill="#444" stroke="#222" stroke-width="2"/>
+    </svg>
+    <div>
+      <h1>Rover's Dog House</h1>
+      <div class="tag">Command console for the ME193 pack · MQTT</div>
+    </div>
+  </div>
+  <div class="conn" title="Broker connection">
+    <span class="dot" id="connDot"></span><span id="connText">disconnected</span>
+  </div>
   <select id="broker" title="Broker">
     <option value="ws://test.mosquitto.org:8080/mqtt">ws://test.mosquitto.org:8080 (class)</option>
     <option value="wss://test.mosquitto.org:8081/mqtt">wss://test.mosquitto.org:8081 (secure)</option>
   </select>
   <button id="connectBtn" class="primary">Connect</button>
   <span style="flex:1"></span>
-  <button class="stop" id="stopBtn" title="Send 'stop' to the selected robot">■ STOP</button>
+  <button class="stop" id="stopBtn" title="Send 'stop' to the selected robot"><span class="sq"></span>STOP</button>
 </header>
 
 <main>
   <section>
     <div class="panel">
-      <h2>Robots</h2>
-      <div id="robots"><div class="hint">Connect to see robots. Any robot that posts to ME193/q/&lt;name&gt;/… shows up here.</div></div>
-      <div class="row" style="margin-top:8px">
-        <input type="text" id="addName" placeholder="add a name, e.g. fred" style="flex:1;min-width:0">
+      <h2><svg class="paw"><use href="#paw"/></svg>The pack</h2>
+      <p class="sub-h">Every robot posting to ME193/q/&lt;name&gt;/… shows up here. Click one to command it.</p>
+      <div id="robots"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="addName" placeholder="add a robot, e.g. fred" style="flex:1;min-width:0">
         <button id="addBtn">Add</button>
       </div>
     </div>
-    <div class="panel" style="margin-top:16px">
-      <h2>Extra topics to watch</h2>
+    <div class="panel gap">
+      <h2><svg class="paw"><use href="#paw"/></svg>Sniff other topics</h2>
+      <p class="sub-h">Watch replies sent to plain topics like "fred".</p>
       <div class="row">
         <input type="text" id="watchTopic" placeholder="e.g. fred" style="flex:1;min-width:0">
         <button id="watchBtn">Watch</button>
       </div>
-      <div id="watchList" class="hint" style="margin-top:6px"></div>
+      <div id="watchList" class="hint" style="margin-top:8px"></div>
     </div>
   </section>
 
   <section>
     <div class="panel">
-      <h2>Send to <span id="selName">—</span> <span class="hint" id="selTopic"></span></h2>
-      <div class="row">
-        <input type="text" id="cmd" placeholder='e.g. Type "Hi" on the LED matrix and then send back on MQTT on topic fred message "I am done"'>
-        <button class="primary" id="sendBtn">Send</button>
+      <h2><svg class="paw"><use href="#paw"/></svg>Tell <span id="selName">—</span> what to do</h2>
+      <p class="sub-h">Sends to <span class="target" id="selTopic"></span> · plain English, ~10 s while the LLM thinks</p>
+      <div class="cmdbox">
+        <input type="text" id="cmd" placeholder='e.g. spin twice and then tell me your heading'>
+        <button class="primary" id="sendBtn"><svg class="paw"><use href="#paw"/></svg>Send</button>
       </div>
+      <div class="tricks-h">Tricks</div>
       <div class="quick" id="quick"></div>
-      <div class="status-card" id="statusCard"></div>
+      <div class="statuswrap">
+        <div>
+          <div class="matrix" id="matrix"></div>
+          <div class="matrix-cap" id="matrixCap">no signal</div>
+        </div>
+        <div class="status-card" id="statusCard"></div>
+      </div>
     </div>
 
-    <div class="panel" style="margin-top:16px">
+    <div class="panel gap">
       <div class="row">
-        <h2 style="margin:0">Messages</h2>
+        <h2 style="margin:0"><svg class="paw"><use href="#paw"/></svg>Bark log</h2>
         <span style="flex:1"></span>
         <label class="small"><input type="checkbox" id="onlySel" checked> selected robot only</label>
         <label class="small"><input type="checkbox" id="hideStatus"> hide status JSON</label>
@@ -131,9 +319,17 @@ const QUICK = [
   ['Heel', 'Rover, come here'],
   ['Refusal test', 'what is the capital of France?'],
 ];
+// 13x8 LED matrix faces (like Rover's real matrix), one per state
+const FACES = {
+  idle: ['.............', '..#.......#..', '..#.......#..', '.............', '.#.........#.', '..#.......#..', '...#######...', '.............'],
+  thinking: ['.............', '.............', '.............', '.............', '..##..##..##.', '..##..##..##.', '.............', '.............'],
+  busy: ['.............', '...##...##...', '..####.####..', '..#########..', '...#######...', '....#####....', '.....###.....', '......#......'],
+  offline: ['.............', '..#.#...#.#..', '...#.....#...', '..#.#...#.#..', '.............', '....#####....', '...#.....#...', '.............'],
+  none: ['.............', '.............', '.............', '.....###.....', '....#...#....', '.......#.....', '......#......', '......#......'],
+};
 const ROOT = 'ME193/q/';
 const $ = id => document.getElementById(id);
-let client = null, connected = false;
+let client = null, connected = false, wagUntil = 0;
 const robots = {};            // name -> {status, statusTime, last, lastText}
 let selected = load('sel', 'courtland');
 const watched = new Set(load('watch', ['fred']));
@@ -144,6 +340,7 @@ function save(k, v) { try { localStorage.setItem('rc_' + k, JSON.stringify(v)); 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function ago(t) { if (!t) return 'never'; const s = Math.round((Date.now() - t) / 1000);
   return s < 60 ? s + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; }
+const PAW = '<svg class="paw"><use href="#paw"/></svg>';
 
 function robot(name) {
   if (!robots[name]) robots[name] = { status: null, statusTime: 0, last: 0, lastText: '' };
@@ -196,12 +393,17 @@ function onMessage(m) {
       if (parts[1] === 'status') {
         try { r.status = JSON.parse(text); } catch (e) { r.status = { text }; }
         r.statusTime = Date.now();
-      } else if (parts.length === 1) { r.lastText = text; cls = 'reply'; }
+        cls = 'status';
+      } else if (parts.length === 1) {
+        r.lastText = text; cls = 'reply';
+        if (name === selected) wagUntil = Date.now() + 2500;     // happy wag on a reply
+      }
     }
-  } else cls = 'reply';
+  } else { cls = 'reply'; wagUntil = Date.now() + 2500; }
   addLog(topic, text, cls);
   renderRobots();
   if (topic.startsWith(ROOT + selected + '/status')) renderStatus();
+  renderRover();
 }
 
 // ------------------------------------------------------------- rendering --
@@ -220,12 +422,14 @@ function renderLog() {
     if (only && r && r !== selected) return false;
     return true;
   }).slice(-200).reverse();
-  $('log').innerHTML = rows.map(e => `<div class="msg ${e.cls}"><span class="t">${e.t.toLocaleTimeString()}</span>
-    <div><span class="tp">${e.cls === 'out' ? '→ ' : ''}${esc(e.topic)}</span><div class="body">${esc(e.text)}</div></div></div>`).join('')
-    || '<div class="hint">No messages yet.</div>';
+  $('log').innerHTML = rows.map(e => {
+    const who = e.cls === 'out' ? 'you → ' : '';
+    return `<div class="msg ${e.cls}"><div class="meta">${e.cls === 'reply' ? PAW : ''}<span>${e.t.toLocaleTimeString()}</span>
+      <span class="tp">${who}${esc(e.topic)}</span></div><div class="body">${esc(e.text)}</div></div>`;
+  }).join('') || `<div class="empty"><svg><use href="#paw"/></svg>No barks yet. Send a command!</div>`;
 }
 function stateOf(r) {
-  if (!r.status) return { label: r.last ? 'seen' : '—', cls: '' };
+  if (!r.status) return { label: r.last ? 'seen' : 'unknown', cls: '' };
   if (r.status.online === false) return { label: 'offline', cls: 'offline' };
   const s = r.status.state || 'online';
   return { label: s, cls: s };
@@ -235,16 +439,25 @@ function renderRobots() {
   $('robots').innerHTML = names.map(n => {
     const r = robots[n], st = stateOf(r);
     const doing = r.status && r.status.doing ? r.status.doing : (r.lastText || '');
+    const dog = r.status && r.status.dog ? r.status.dog : '';
     return `<div class="robot ${n === selected ? 'sel' : ''}" data-name="${esc(n)}">
-      <div class="name">${esc(n)} ${r.status && r.status.dog ? '· ' + esc(r.status.dog) : ''}<span class="badge ${st.cls}">${esc(st.label)}</span></div>
-      <div class="sub">${esc(doing).slice(0, 90)}</div>
-      <div class="sub">last heard ${ago(r.last)}</div></div>`;
-  }).join('');
+      <div class="tagdisc">${esc((dog || n).slice(0, 1).toUpperCase())}</div>
+      <div><div class="name">${esc(n)}${dog ? ' · ' + esc(dog) : ''}<span class="badge ${st.cls}">${esc(st.label)}</span></div>
+      ${doing ? `<div class="sub">${esc(doing).slice(0, 90)}</div>` : ''}
+      <div class="sub">last heard ${ago(r.last)}</div></div></div>`;
+  }).join('') || '<div class="hint">Connect to sniff out robots.</div>';
   document.querySelectorAll('.robot').forEach(el => el.onclick = () => select(el.dataset.name));
+}
+function renderMatrix(face, cap) {
+  $('matrix').innerHTML = FACES[face].map(row => [...row].map(c => `<i class="${c === '#' ? 'on' : ''}"></i>`).join('')).join('');
+  $('matrixCap').textContent = cap;
 }
 function renderStatus() {
   const r = robots[selected], s = r && r.status;
-  if (!s) { $('statusCard').innerHTML = '<div class="hint">No status from this robot yet.</div>'; return; }
+  const st = r ? stateOf(r) : { cls: '' };
+  const face = FACES[st.cls] ? st.cls : (s ? 'idle' : 'none');
+  renderMatrix(face, s ? (st.label || 'online') : 'no status yet');
+  if (!s) { $('statusCard').innerHTML = '<div class="hint">No status from this robot yet. Try the Status trick.</div>'; return; }
   const fields = [['State', s.state], ['Doing', s.doing], ['Command', s.command], ['Brain', s.brain],
     ['Heading', s.heading_deg != null ? s.heading_deg + '°' : null], ['Queued', s.queued],
     ['Last', s.last ? `${s.last.outcome}: ${s.last.detail || ''}` : null],
@@ -254,11 +467,18 @@ function renderStatus() {
     `<div class="kv"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('')
     + `<div class="kv"><div class="k">Updated</div><div class="v">${ago(r.statusTime)}</div></div>`;
 }
+// header Rover: wags while the selected robot is busy/thinking or just replied; wheel rolls while busy
+function renderRover() {
+  const r = robots[selected], st = r && r.status ? r.status.state : '';
+  const art = $('roverArt');
+  art.classList.toggle('wag', st === 'busy' || st === 'thinking' || Date.now() < wagUntil);
+  art.classList.toggle('drive', st === 'busy');
+}
 function select(name) {
   selected = name; save('sel', name); robot(name);
   $('selName').textContent = name;
   $('selTopic').textContent = ROOT + name + '/cmd';
-  renderRobots(); renderStatus(); renderLog();
+  renderRobots(); renderStatus(); renderLog(); renderRover();
 }
 function renderWatch() {
   $('watchList').innerHTML = [...watched].map(t => `<span class="badge" style="margin-right:4px">${esc(t)}</span>`).join('') || 'none';
@@ -291,7 +511,7 @@ $('watchBtn').onclick = () => {
 };
 $('quick').innerHTML = QUICK.map(([label, c], i) => `<button data-i="${i}" title="${esc(c)}">${esc(label)}</button>`).join('');
 document.querySelectorAll('#quick button').forEach(b => b.onclick = () => { $('cmd').value = QUICK[b.dataset.i][1]; send(); });
-setInterval(() => { renderRobots(); if (robots[selected]) renderStatus(); }, 5000);
+setInterval(() => { renderRobots(); if (robots[selected]) renderStatus(); renderRover(); }, 1000);
 
 select(selected); renderWatch(); renderLog();
 connect();
